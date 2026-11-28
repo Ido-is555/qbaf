@@ -1,0 +1,17 @@
+# סודות ומפתחות API
+.env
+*.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Node / React
+node_modules/
+dist/
+build/
+
+# מערכת הפעלה ועורכים
+.DS_Store
+.vscode/
