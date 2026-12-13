@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תוכנית עבודה ArguLens AI</title>
+<meta name="claude:search" content="תוכנית עבודה לצוות פרויקט גמר בן ארבעה חברים: אבני דרך ותאריכים לסמסטר א', ציר זמן בסגנון גאנט, חלוקת אחריות לפי תחומים וראשי פרקים לסמסטר ב'. אפשר לסנן לפי חבר צוות ולעדכן סטטוס של כל אבן דרך בלחיצה. דף בעברית מימין לשמאל בכחול כהה ולבן, בדומה ללוח פרויקט או מפת דרכים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1120);--soft:light-dark(#f1f5f9,#131c2e);--line:light-dark(#e2e8f0,#263245);
+--ink:light-dark(#0f172a,#e5e7eb);--mut:light-dark(#475569,#9aa6b8);
+--navy:#0f172a;--brand:light-dark(#2563eb,#60a5fa);--ok:light-dark(#15803d,#4ade80);--run:light-dark(#b45309,#fbbf24);--red:light-dark(#b91c1c,#f87171);
+--c-shaked:#2563eb;--c-ellen:#db2777;--c-ido:#7c3aed;--c-shai:#0891b2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 6px;font-weight:800}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0}
+.lead{color:var(--mut);max-width:70ch}
+.scroll{overflow-x:auto}
+/* hero */
+.hero{background:var(--navy);color:#fff;padding-bottom:clamp(22px,3vw,36px)}
+.hero .lead{color:#cbd5e1}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#cbd5e1;margin-top:14px}
+.meta b{color:#fff;font-weight:600}
+.next{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center;margin-top:20px;padding:14px 18px;border-radius:14px;background:#1e293b}
+.next .n{font-size:clamp(40px,6vw,54px);font-weight:800;line-height:1;color:#93c5fd;grid-row:span 2}
+.next .t{font-size:19px;font-weight:700}
+.next .s{font-size:14px;color:#cbd5e1}
+.note{font-size:13.5px;color:#cbd5e1;margin-top:14px;max-width:80ch}
+/* people filter */
+.people{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.people button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px 6px 16px;border-radius:999px;border:1px solid #334155;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;gap:8px}
+.people button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+/* gantt */
+.gantt{margin-top:22px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.g{position:relative;min-width:720px}
+.ghead{display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
+.months{position:relative;height:34px}
+.months span{position:absolute;top:8px;white-space:nowrap}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid var(--line);min-height:46px;align-items:center}
+.row:last-child{border-bottom:0}
+.row .lab{padding:6px 12px;font-size:14px;font-weight:600;line-height:1.3}
+.row .lab small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.track{position:relative;height:46px}
+.bar{position:absolute;top:12px;height:22px;border-radius:6px;background:var(--brand);opacity:.9}
+.bar.int{background:repeating-linear-gradient(-45deg,var(--brand) 0 6px,color-mix(in srgb,var(--brand) 60%,transparent) 6px 12px)}
+.dia{position:absolute;top:13px;width:20px;height:20px;transform:translateX(50%) rotate(45deg);border-radius:4px;background:var(--brand)}
+.dia.big{background:var(--red)}
+.today{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:2;pointer-events:none}
+.today b{position:absolute;top:2px;inset-inline-start:6px;font-size:12px;color:var(--red);white-space:nowrap;background:var(--bg);padding:0 4px;border-radius:4px}
+.grid-l{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.dim{opacity:.22}
+.ltr{unicode-bidi:isolate}
+/* milestones */
+.ms{display:grid;gap:10px;margin-top:20px}
+.m{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:8px 18px;align-items:start;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.m.key{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));background:color-mix(in srgb,var(--brand) 5%,var(--bg))}
+.m .d{font-weight:800;font-size:17px;line-height:1.2}
+.m .d small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.m .w{font-size:13px;font-weight:700;color:var(--brand)}
+.m p{color:var(--mut);font-size:15px;margin-top:2px}
+.own{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--soft);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.lead{font-weight:700}
+.st{font:inherit;font-size:13.5px;font-weight:700;min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid currentColor;background:transparent;cursor:pointer;white-space:nowrap}
+.st[data-s=done]{color:var(--ok)}.st[data-s=doing]{color:var(--run)}.st[data-s=todo]{color:var(--mut)}.st[data-s=tba]{color:var(--mut);border-style:dashed}
+@media(max-width:640px){.m{grid-template-columns:minmax(0,1fr)}.m .st{justify-self:start}}
+/* progress */
+.prog{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14px;color:var(--mut)}
+.pbar{flex:1;max-width:360px;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+/* owners */
+.owners{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:20px}
+.o{padding:18px;border-radius:14px;background:var(--soft)}
+.o h3{display:flex;align-items:center;gap:8px}
+.o ul{margin:8px 0 0;padding-inline-start:18px;font-size:15px}
+.o li{margin:3px 0}
+.o .bk{font-size:13px;color:var(--mut);margin-top:6px}
+/* sem B */
+.semb{background:var(--soft)}
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:20px}
+.ch{background:var(--bg);border-radius:14px;padding:18px;border:1px solid var(--line)}
+.ch .k{font-size:13px;color:var(--mut);margin-bottom:6px}
+.ch ul{margin:8px 0 0;padding-inline-start:18px;font-size:15px;color:var(--mut)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:18px}
+th,td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.ways{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.ways li{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px}
+.ways b{display:block}
+footer{font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.pbar i{transition:width .4s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in">
+    <h1>תוכנית העבודה של צוות ArguLens AI</h1>
+    <p class="lead">מערכת לניתוח פסקי דין חדשים וקיימים: סוכני AI מחלצים טענות, נשענים על מאגר חוקים ופסיקה ובונים גרף תמיכה ותקיפה שמראה לאיזה צד המודל נוטה.</p>
+    <div class="meta">
+      <span>צוות: <b>שקד פרג'ון · אלן לוין · עידו ישראלי · שי זילברשמידט</b></span>
+      <span>מנחה: <b>פרופ' רוני שטרן</b></span>
+      <span>מנחת סמינר: <b>פרופ' נועה דגן</b></span>
+      <span>סוג: <b>הקמת מערכת</b></span>
+    </div>
+    <div class="next" id="next" aria-live="polite"></div>
+    <div class="people" id="people" role="group" aria-label="סינון לפי חבר צוות"></div>
+    <p class="note">חלוקת האחריות היא הצעה ראשונה שהצוות צריך לאשר. התאריכים הרשמיים לקוחים ממצגת המפגש הראשון של הקורס, ותאריכי הספרינטים הם יעדים פנימיים. הסטטוס נקבע לפי התאריך, ואפשר לשנות אותו בלחיצה (השינוי נשמר רק בדפדפן הזה).</p>
+  </div>
+</header>
+
+<section class="band" id="sem-a">
+  <div class="in">
+    <h2>סמסטר א': אב-טיפוס בהאקתון ומערכת ראשונית עד 07.01</h2>
+    <p class="lead">המערכת הראשונית שווה 40% מציון הסמינר והיא תנאי למעבר הקורס. כל מה שלפניה מכין אותה.</p>
+    <div class="prog"><span id="progT"></span><div class="pbar"><i id="progB"></i></div></div>
+    <div class="gantt scroll"><div class="g" id="gantt"></div></div>
+    <div class="ms" id="ms"></div>
+    <p class="lead" style="margin-top:16px;font-size:15px">שוטף: פגישה עם פרופ' רוני שטרן כל שבוע עד שבועיים. המנחה חותם על כל תוצר, ולכן שולחים לו טיוטה כמה ימים לפני כל הגשה. הציון בסמסטר א' מתחלק חצי-חצי בין מנחה הפרויקט למנחת הסמינר, ונוכחות בכל המפגשים היא חובה.</p>
+  </div>
+</section>
+
+<section class="band" id="owners-s" style="padding-top:0">
+  <div class="in">
+    <h2>מי אחראי על מה</h2>
+    <p class="lead">לכל תחום יש אחראי/ת וגיבוי, כדי שהעבודה תמשיך גם בתקופת מבחנים.</p>
+    <div class="owners" id="owners"></div>
+  </div>
+</section>
+
+<section class="band semb" id="sem-b">
+  <div class="in">
+    <h2>סמסטר ב': מ-Mock למערכת מלאה ויום הפרויקטים</h2>
+    <p class="lead">ראשי פרקים לפי סדר העבודה. התאריכים ייקבעו כשיפורסם הלו"ז של סמסטר ב'.</p>
+    <div class="chs" id="chs"></div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="in two">
+    <div>
+      <h2>איך אנחנו עובדים</h2>
+      <ul class="ways">
+        <li><b>פגישת צוות שבועית</b>30–45 דקות: מה נעשה, מה הבא, מה תקוע. שקד מסכם/ת בקובץ אחד.</li>
+        <li><b>לוח משימות ב-GitHub Projects</b>לכל משימה יש אחראי/ת ותאריך יעד.</li>
+        <li><b>ענפים ו-Pull Requests</b>חבר/ת צוות נוסף/ת סוקר/ת לפני מיזוג ל-main. מפתחות API נשמרים רק ב-.env.</li>
+        <li><b>לפני כל הגשה</b>טיוטה למנחה מראש, ובדיקה של כל טקסט שנכתב בעזרת AI.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>סיכונים ומה עושים איתם</h2>
+      <div class="scroll"><table class="stack" id="risks"><thead><tr><th>סיכון</th><th>מה עושים</th><th>אחראי/ת</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="in">פרויקט גמר · הנדסת מערכות מידע · אוניברסיטת בן-גוריון · תשפ"ז. גרסת Markdown של התוכנית נמצאת במאגר בנתיב docs/WORK_PLAN.md.</div></footer>
+
+<script>
+{
+const P={shaked:{n:"שקד",c:"var(--c-shaked)"},ellen:{n:"אלן",c:"var(--c-ellen)"},ido:{n:"עידו",c:"var(--c-ido)"},shai:{n:"שי",c:"var(--c-shai)"}};
+const ALL=Object.keys(P);
+const D=(d,m,y)=>new Date(y,m-1,d);
+// a: start, b: end (null = single day), w: weight, lead, team, k: key milestone, int: internal target, tba: no date yet
+const M=[
+ {id:"m1",t:"מפגש 1: פתיחת הקורס",a:D(29,10,2026),lead:[],team:ALL,p:"הצוות והנושא מאושרים."},
+ {id:"m2",t:"מצגת 1: הצגת הפרויקט",a:D(12,11,2026),w:"20%",lead:["shaked"],team:ALL,k:1,p:"רקע ומטרה, הלקוח, האתגרים, לו\"ז ושיטת פתרון כללית. מפגש פיזי."},
+ {id:"m3",t:"איסוף וניקוי דאטה ו-Pipeline ראשוני",a:D(13,11,2026),b:D(2,12,2026),lead:["ido"],team:["ido","shai"],p:"דאטה נקי, חילוץ טענות ראשוני עם LLM וגרף ב-NetworkX (ה-POC)."},
+ {id:"m4",t:"מצגת 2: סקירת ספרות וחקר מצב קיים",a:D(3,12,2026),w:"15%",lead:["shai"],team:ALL,k:1,p:"סקירת ספרות, מצב קיים וסקר טכנולוגיות, כ-20 דקות בזום מול המנחים."},
+ {id:"m5",t:"מסמך ספרות ודרישות",a:D(10,12,2026),w:"25%",lead:["shaked"],team:ALL,k:1,p:"סקירת ספרות, דרישות פונקציונליות ולא-פונקציונליות, Mock UI, לו\"ז מעודכן וחלוקת תפקידים. הגשה ב-Moodle."},
+ {id:"m6",t:"ספרינט 1: מוכנות להאקתון",a:D(13,12,2026),b:D(23,12,2026),int:1,lead:["ellen","ido"],team:["ellen","ido"],p:"מציגים את ה-Mock UI למנחה, אוספים משוב על הדרישות ומחברים את ה-POC לממשק."},
+ {id:"m7",t:"האקתון",a:D(24,12,2026),lead:[],team:ALL,k:1,p:"8:00–19:00, פיזי. אב-טיפוס עובד: חילוץ טענות מטקסט והצגת גרף QBAF מול שופטים."},
+ {id:"m8",t:"ספרינט 2: מערכת ראשונית מלאה",a:D(25,12,2026),b:D(6,1,2027),int:1,lead:[],team:ALL,p:"כל הפונקציות עובדות מקצה לקצה, עם README ותיעוד ב-GitHub."},
+ {id:"m9",t:"מערכת ראשונית + מצגת האקתון",a:D(7,1,2027),w:"40%",lead:["shaked"],team:ALL,k:1,p:"מערכת עובדת עם כל הפונקציות ומתועדת ב-GitHub. תנאי למעבר הקורס. אבטחה, בדיקות ובדיקות משתמשים עדיין לא נדרשים."},
+ {id:"m10",t:"מפגש 5: סיכום סמסטר א'",tba:"יפורסם",lead:[],team:ALL,p:"התאריך יפורסם בהמשך."},
+ {id:"m11",t:"מפגש עם מנחי הפרויקטים",tba:"ייקבע",lead:[],team:ALL,p:"התאריך ייקבע בהמשך."}
+];
+const O=[
+ {who:"shaked",bk:"shai",t:"ניהול, מנחים ומסמכים",i:["לו\"ז, סיכומי פגישות והגשות ב-Moodle","ריכוז המסמכים האקדמיים","מצגות ויום הפרויקטים"]},
+ {who:"ellen",bk:"ido",t:"ממשק משתמש (Frontend)",i:["React, הגרף האינטראקטיבי ומסכי המערכת","RTL, נגישות ומצב הצגה","הטמעת הדרישות שהמנחה גוזר מה-Mock"]},
+ {who:"ido",bk:"shai",t:"LLM, סוכנים ומנוע QBAF",i:["חילוץ טענות וסוכני AI","FastAPI ו-Backend","DF-QuAD, What-If ורגישות"]},
+ {who:"shai",bk:"shaked",t:"דאטה, מאגר ידע ואבלואציה",i:["איסוף וניקוי פסקי דין","מאגר חוקים והלכות","השוואה לפסיקה בפועל ובדיקות"]}
+];
+const B=[
+ {t:"מערכת Full-Stack מלאה",o:["ido","ellen"],i:["חיבור FastAPI לממשק ה-React שנבנה מה-Mock","העלאת מסמך אמיתי, שמירת תיקים והיסטוריה","אבטחה והגנה על מפתחות API"]},
+ {t:"סוכני AI ומאגר ידע משפטי (RAG)",o:["ido","shai"],i:["תזמור סוכני תביעה, הגנה, ראיות, ידע משפטי, Critic ואסטרטגיה","אחזור חוקים ופסיקה לכל טענה","קישור כל טענה לציטוט במסמך המקור"]},
+ {t:"אלגוריתמיקה מתקדמת",o:["ido","shai"],i:["חישוב עוצמת טיעונים וזיהוי הצד ה\"מנצח\"","What-If, ניתוח רגישות וטיעונים קריטיים","השוואה בין סמנטיקות"]},
+ {t:"ממשק וחוויית משתמש",o:["ellen","shaked"],i:["הטמעת הדרישות שהמנחה גזר מה-Mock","נגישות, RTL ומצב כהה","דו\"ח להדפסה"]},
+ {t:"אבלואציה מול נתוני אמת",o:["shai","shaked"],i:["ECHR (373 תיקים), MADON (272) וקורפוס עברי","מדדים: דיוק הכרעה, איכות חילוץ ונאמנות למקור","סדרת ניסויים ודו\"ח תוצאות"]},
+ {t:"בדיקות, פיילוט ופריסה",o:["shai","ellen"],i:["בדיקות יחידה ואינטגרציה","בדיקות עם סטודנטים למשפטים או עורכי דין","פריסה לשרת המחלקה"]},
+ {t:"ספר פרויקט ויום הפרויקטים",o:["shaked"],i:["ספר הפרויקט הסופי (כולם כותבים)","פוסטר, סרטון הדגמה ומצגת","הצגת מערכת מלאה ועובדת"]}
+];
+const R=[
+ ["הקורפוס העברי עדיין בבנייה","מתחילים באבלואציה על ECHR ו-MADON ובונים את הקורפוס העברי במקביל","shai"],
+ ["עלות או מגבלות של API למודל השפה","Caching, מודל קטן לפיתוח ותקציב מוגדר","ido"],
+ ["טעויות משפטיות של המודל","סוכן Critic, אימות מקורות, בקרה אנושית והצהרה שהכלי אינו ייעוץ משפטי","ido"],
+ ["עומס מבחנים","גיבוי לכל תחום, ספרינטים קצרים והגשה מוקדמת למנחה","shaked"],
+ ["דרישות לא ברורות מהמנחה","פאנל \"משוב מנחה\" ב-Mock שמייצא רשימת דרישות לפי עדיפות","ellen"]
+];
+const LBL={done:"הושלם",doing:"בתהליך",todo:"מתוכנן",tba:"טרם נקבע"};
+const ORDER=["todo","doing","done"];
+const today=new Date();today.setHours(0,0,0,0);
+const fmt=d=>d.toLocaleDateString("he-IL",{day:"2-digit",month:"2-digit",year:"numeric"});
+const fmtS=d=>`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}`;
+const rng=(a,b)=>`<span dir="ltr" class="ltr">${fmtS(a)}–${fmtS(b)}</span>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let saved={};try{saved=JSON.parse(localStorage.getItem("wp-status")||"{}")}catch(e){}
+let who=null;
+const auto=m=>{if(m.tba)return"tba";const end=m.b||m.a;if(end<today)return"done";if(m.a<=today)return"doing";return"todo"};
+const status=m=>saved[m.id]||auto(m);
+const chip=(k,lead)=>`<span class="chip${lead?" lead":""}"><span class="dot" style="background:${P[k].c}"></span>${P[k].n}${lead?" (אחראי/ת)":""}</span>`;
+const mine=m=>!who||m.team.includes(who)||m.lead.includes(who);
+
+const S=D(26,10,2026),E=D(11,1,2027),span=E-S;
+const pos=d=>((d-S)/span*100);
+
+function people(){
+  document.getElementById("people").innerHTML=`<button id="pf-all" aria-pressed="${!who}" data-w="">כל הצוות</button>`+ALL.map(k=>`<button id="pf-${k}" aria-pressed="${who===k}" data-w="${k}"><span class="dot" style="background:${P[k].c}"></span>${P[k].n}</button>`).join("");
+}
+function next(){
+  const up=M.filter(m=>!m.tba&&m.k&&(m.b||m.a)>=today).sort((x,y)=>x.a-y.a)[0];
+  const el=document.getElementById("next");
+  if(!up){el.innerHTML=`<div class="n">✓</div><div class="t">כל אבני הדרך של סמסטר א' מאחורינו</div><div class="s">הבא: סמסטר ב'</div>`;return}
+  const days=Math.round((up.a-today)/864e5);
+  el.innerHTML=`<div class="n">${days===0?"היום":days}</div><div class="t">${days===0?"":days===1?"יום אחד עד ":`ימים עד `}${esc(up.t)}</div><div class="s">${fmt(up.a)}${up.w?` · ${up.w} מציון הסמינר`:""}</div>`;
+}
+function gantt(){
+  const months=[];for(let d=new Date(2026,10,1);d<E;d=new Date(d.getFullYear(),d.getMonth()+1,1))months.push(d);
+  const mn=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+  const lines=months.map(d=>`<div class="grid-l" style="inset-inline-start:${pos(d)}%"></div>`).join("");
+  const tp=pos(today);
+  const tl=i=>tp>=0&&tp<=100?`<div class="today" style="inset-inline-start:${tp}%">${i===0?`<b>היום ${fmtS(today)}</b>`:""}</div>`:"";
+  let h=`<div class="ghead"><div style="padding:8px 12px">אבן דרך</div><div class="months">${months.map(d=>`<span style="inset-inline-start:calc(${pos(d)}% + 6px)">${mn[d.getMonth()]}</span>`).join("")}</div></div>`;
+  h+=M.filter(m=>!m.tba).map((m,i)=>{
+    const mark=m.b?`<div class="bar${m.int?" int":""}" style="inset-inline-start:${pos(m.a)}%;width:${pos(m.b)-pos(m.a)+1.2}%" title="${fmtS(m.a)}–${fmtS(m.b)}"></div>`:`<div class="dia${m.w==="40%"?" big":""}" style="inset-inline-start:calc(${pos(m.a)}% - 10px)" title="${fmtS(m.a)}"></div>`;
+    return`<div class="row${mine(m)?"":" dim"}"><div class="lab">${esc(m.t)}<small>${m.b?rng(m.a,m.b):fmtS(m.a)}${m.int?" · יעד פנימי":""}</small></div><div class="track">${lines}${mark}${tl(i)}</div></div>`;
+  }).join("");
+  document.getElementById("gantt").innerHTML=h;
+}
+function list(){
+  document.getElementById("ms").innerHTML=M.map(m=>{
+    const s=status(m);
+    const ppl=m.lead.length?m.lead.map(k=>chip(k,1)).join("")+m.team.filter(k=>!m.lead.includes(k)).map(k=>chip(k)).join(""):`<span class="chip">כל הצוות</span>`;
+    return`<article class="m${m.k?" key":""}${mine(m)?"":" dim"}"><div class="d">${m.tba?esc(m.tba):m.b?rng(m.a,m.b):fmtS(m.a)}<small>${m.tba?"":m.a.getFullYear()}${m.int?" · יעד פנימי":""}</small></div><div><h3>${esc(m.t)}${m.w?` <span class="w">· ${m.w}</span>`:""}</h3><p>${esc(m.p)}</p><div class="own">${ppl}</div></div>${m.tba?`<span class="st" data-s="tba">${LBL.tba}</span>`:`<button class="st" id="st-${m.id}" data-id="${m.id}" data-s="${s}" title="לחיצה משנה סטטוס">${LBL[s]}</button>`}</article>`;
+  }).join("");
+  const dated=M.filter(m=>!m.tba),done=dated.filter(m=>status(m)==="done").length;
+  document.getElementById("progT").textContent=`${done} מתוך ${dated.length} אבני דרך הושלמו`;
+  document.getElementById("progB").style.width=`${done/dated.length*100}%`;
+}
+function owners(){
+  document.getElementById("owners").innerHTML=O.map(o=>`<div class="o${!who||who===o.who||who===o.bk?"":" dim"}"><h3><span class="dot" style="background:${P[o.who].c}"></span>${P[o.who].n}: ${esc(o.t)}</h3><ul>${o.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="bk">גיבוי: ${P[o.bk].n}</div></div>`).join("");
+}
+function semb(){
+  document.getElementById("chs").innerHTML=B.map((b,i)=>`<div class="ch${!who||b.o.includes(who)?"":" dim"}"><div class="k">פרק ${i+1}</div><h3>${esc(b.t)}</h3><div class="own">${b.o.map((k,j)=>chip(k,j===0)).join("")}</div><ul>${b.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+}
+function risks(){
+  document.querySelector("#risks tbody").innerHTML=R.map(r=>`<tr class="${!who||who===r[2]?"":"dim"}"><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${chip(r[2])}</td></tr>`).join("");
+}
+function all(){people();next();gantt();list();owners();semb();risks()}
+
+document.getElementById("people").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;who=b.dataset.w||null;all()});
+document.getElementById("ms").addEventListener("click",e=>{
+  const b=e.target.closest(".st[data-id]");if(!b)return;
+  const m=M.find(x=>x.id===b.dataset.id),cur=status(m),nx=ORDER[(ORDER.indexOf(cur)+1)%ORDER.length];
+  if(nx===auto(m))delete saved[m.id];else saved[m.id]=nx;
+  try{localStorage.setItem("wp-status",JSON.stringify(saved))}catch(err){}
+  list();document.getElementById("st-"+m.id)?.focus();
+});
+all();
+}
+</script>
+</body>
+</html>
