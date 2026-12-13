@@ -104,6 +104,12 @@ export default function App() {
 
   const getNodeById = (id) => qbaf?.nodes?.find((n) => n.id === id);
 
+  // שם המסמך שמוצג מעל הגרף: שם הקובץ, ואם אין - מספרי התיק
+  const docTitle =
+    fileMeta?.filename ||
+    (qbaf?.case_numbers || []).join(", ") ||
+    "מסמך ללא שם";
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -127,6 +133,42 @@ export default function App() {
       {error && <div className="alert-error">{error}</div>}
       {loading && <div className="alert-loading">מעבד נתונים... אנא המתן</div>}
 
+      {/* מצב פתיחה: עדיין לא הועלה מסמך */}
+      {!fileMeta && !qbaf && !loading && (
+        <section className="card welcome-card">
+          <h2>מתחילים בהעלאת מסמך</h2>
+          <p className="welcome-lead">
+            המערכת מחלצת את הטיעונים מתוך פסק דין או פרוטוקול דיון, מציגה אותם
+            כגרף של טענות וקשרי תמיכה ותקיפה, ומחשבת לכל טענה ציון עוצמה לפי
+            סמנטיקת DF-QuAD.
+          </p>
+          <ul className="welcome-options">
+            <li>
+              <strong>קובץ טקסט (‎.txt)</strong>
+              <span>
+                טקסט המסמך המלא. לפני הניתוח אפשר לוודא שהטקסט נטען כראוי.
+              </span>
+            </li>
+            <li>
+              <strong>קובץ מתויג (‎.json)</strong>
+              <span>גרף QBAF מוכן מראש, שמוצג מיד לאחר הטעינה.</span>
+            </li>
+          </ul>
+          <label className="upload-btn welcome-upload">
+            בחירת קובץ להעלאה
+            <input
+              type="file"
+              accept=".txt,.json"
+              onChange={handleFileUpload}
+              hidden
+            />
+          </label>
+          <p className="muted">
+            אפשר גם להשתמש בכפתור ההעלאה שבראש העמוד.
+          </p>
+        </section>
+      )}
+
       {/* שלב DA05: אימות טקסט לפני חילוץ LLM */}
       {fileMeta?.mode === "txt" && !qbaf && !loading && (
         <section className="card">
@@ -147,6 +189,12 @@ export default function App() {
       {qbaf && (
         <main className="workspace">
           <div className="graph-panel card">
+            <div className="doc-heading">
+              <span className="doc-heading-label">מסמך פעיל</span>
+              <h2 className="doc-heading-title" title={docTitle}>
+                <bdi>{docTitle}</bdi>
+              </h2>
+            </div>
             <div className="case-banner">
               <strong>{(qbaf.case_numbers || []).join(", ")}</strong>
               {qbaf.scope_he && <span> · {qbaf.scope_he}</span>}
@@ -158,6 +206,9 @@ export default function App() {
             </div>
             <GraphView
               qbaf={qbaf}
+              selectedNodeId={
+                selectedItem?.kind === "node" ? selectedItem.data.id : null
+              }
               onSelectNode={(node) =>
                 setSelectedItem({ kind: "node", data: node })
               }

@@ -156,3 +156,105 @@ mark { background: #ffe58f; padding: 0 3px; border-radius: 3px; }
 .txt-sup { color: #2e8b57; }
 .txt-att { color: #b22222; }
 .muted { color: #6c7c8c; font-size: 14px; }
+
+/* מצב פתיחה - לפני העלאת מסמך */
+.welcome-card {
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 32px 36px;
+  text-align: center;
+}
+.welcome-card h2 { margin: 0 0 10px; font-size: 22px; }
+.welcome-lead { color: #3d5468; line-height: 1.7; margin: 0 0 20px; }
+.welcome-options {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  text-align: right;
+}
+.welcome-options li {
+  background: #eff5fa;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.welcome-options span { font-size: 13px; color: #546e82; line-height: 1.5; }
+.welcome-upload { display: inline-block; font-size: 15px; padding: 12px 26px; }
+.welcome-card .muted { margin: 12px 0 0; font-size: 13px; }
+
+/* שם המסמך מעל הגרף */
+.doc-heading { margin-bottom: 8px; min-width: 0; }
+.doc-heading-label { font-size: 12px; color: #546e82; display: block; }
+.doc-heading-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* חיפוש טענות בגרף */
+.graph-search { position: relative; margin-bottom: 8px; }
+.search-field { display: flex; align-items: center; gap: 10px; }
+.search-input {
+  flex: 1;
+  max-width: 420px;
+  padding: 8px 12px;
+  border: 1px solid #dce4ec;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #192d3e;
+  background: #f8fafc;
+}
+.search-input:focus {
+  outline: none;
+  border-color: #0d6efd;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+.search-count { font-size: 13px; color: #546e82; }
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 420px;
+  max-width: 100%;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dce4ec;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  z-index: 10;
+}
+.search-results li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.search-results li:hover,
+.search-results li[aria-selected="true"] { background: #eff5fa; }
+.search-result-meta { display: flex; justify-content: space-between; margin-bottom: 2px; }
+.search-result-meta .arg-id { margin-top: 0; }
+.search-result-claim {
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.react-flow__node.search-dim { opacity: 0.3; }
+.react-flow__node.search-hit .arg-node {
+  border-color: #e0a800;
+  box-shadow: 0 0 0 3px rgba(255, 229, 143, 0.9);
+}
+.react-flow__node.search-hit .arg-node-selected {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+}
