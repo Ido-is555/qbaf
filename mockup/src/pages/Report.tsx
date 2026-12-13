@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { HOSTED, printPage, saveText } from "../utils/share";
 import { ArrowRight, Download, FileDown, Printer } from "lucide-react";
 import { useApp } from "../state/AppContext";
 import { Button, Chip, SimTag, VerBadge, cx } from "../components/ui";
@@ -28,9 +29,7 @@ export default function Report() {
 
   const exportJson = () => {
     const data = { case: CASE, generated: new Date().toISOString(), semantics: "DF-QuAD", rootStrength: ROOT_ORIG, arguments: args.map((a) => ({ ...a, strength: ORIGINAL[a.id], contribution: CONTRIB[a.id] ?? null })), edges: EDGES, evidence: EVIDENCE, legalSources: KB, scenarios: [...PRESETS.map((p) => ({ name: p.name, root: scenarioRoot(p) })), ...saved.map((s) => ({ name: s.name, root: s.root }))] };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a"); a.href = url; a.download = `${CASE.number}_qbaf.json`; a.click(); URL.revokeObjectURL(url);
-    toast("קובץ הנתונים יוצא (JSON)", "success");
+    saveText(`${CASE.number}_qbaf.json`, JSON.stringify(data, null, 2), "application/json", toast, "קובץ הנתונים (JSON)");
   };
 
   return (
@@ -38,8 +37,8 @@ export default function Report() {
       <div className="flex items-center justify-between mb-4 no-print">
         <div><h1 className="text-[24px] font-bold" style={{ fontFamily: "var(--font-he)" }}>דו"ח ניתוח טיעונים משפטיים</h1><p className="text-[14px] text-muted">דו"ח מסכם לתיק {CASE.number} · נוצר אוטומטית מהמודל המשותף</p></div>
         <div className="flex gap-2">
-          <Button icon={<Printer size={15} />} onClick={() => window.print()}>הדפס דו"ח</Button>
-          <Button icon={<FileDown size={15} />} onClick={() => { toast("בחלון ההדפסה בחרו 'שמירה כ-PDF'", "info"); setTimeout(() => window.print(), 400); }}>שמור כ-PDF</Button>
+          <Button icon={<Printer size={15} />} onClick={() => printPage(toast)}>הדפס דו"ח</Button>
+          <Button icon={<FileDown size={15} />} onClick={() => { if (HOSTED) { printPage(toast); return; } toast("בחלון ההדפסה בחרו 'שמירה כ-PDF'", "info"); setTimeout(() => window.print(), 400); }}>שמור כ-PDF</Button>
           <Button icon={<Download size={15} />} onClick={exportJson}>ייצא נתונים</Button>
           <Button variant="primary" icon={<ArrowRight size={15} />} onClick={() => go("map")}>חזור למפת הטיעונים</Button>
         </div>

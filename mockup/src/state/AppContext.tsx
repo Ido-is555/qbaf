@@ -61,6 +61,9 @@ const LS = { saved: "argulens.saved", feedback: "argulens.feedback", dark: "argu
 const readLS = <T,>(k: string, fb: T): T => {
   try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : fb; } catch { return fb; }
 };
+function store(k: string, v: unknown) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable (sandboxed viewer) */ }
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<Route>("dashboard");
@@ -97,9 +100,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [feedback, setFb] = useState<Record<string, FeedbackEntry>>(() => readLS(LS.feedback, {}));
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); localStorage.setItem(LS.dark, JSON.stringify(dark)); }, [dark]);
-  useEffect(() => { localStorage.setItem(LS.saved, JSON.stringify(saved)); }, [saved]);
-  useEffect(() => { localStorage.setItem(LS.feedback, JSON.stringify(feedback)); }, [feedback]);
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); store(LS.dark, dark); }, [dark]);
+  useEffect(() => { store(LS.saved, saved); }, [saved]);
+  useEffect(() => { store(LS.feedback, feedback); }, [feedback]);
 
   const toastId = useRef(1);
   const toast = useCallback((text: string, kind: ToastKind = "info") => {

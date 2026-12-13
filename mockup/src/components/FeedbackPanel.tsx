@@ -11,7 +11,7 @@ const P: { v: Priority; l: string; c: string }[] = [
 
 /** Drawer that lets the supervisor rate each feature of each screen — the output feeds the requirements list. */
 export default function FeedbackPanel() {
-  const { feedbackOpen, setFeedbackOpen, route, feedback, setFeedback } = useApp();
+  const { feedbackOpen, setFeedbackOpen, route, feedback, setFeedback, toast } = useApp();
   const [view, setView] = useState<Route | "all">("all");
   if (!feedbackOpen) return null;
   const routes = (view === "all" ? [route, ...(Object.keys(FEATURES) as Route[]).filter((r) => r !== route)] : [view]) as Route[];
@@ -59,7 +59,7 @@ export default function FeedbackPanel() {
           ))}
         </div>
         <div className="p-4 border-t border-line flex gap-2">
-          <Button variant="primary" icon={<Download size={15} />} onClick={() => exportFeedback(feedback)}>ייצוא רשימת דרישות</Button>
+          <Button variant="primary" icon={<Download size={15} />} onClick={() => exportFeedback(feedback, toast)}>ייצוא רשימת דרישות</Button>
           <Button onClick={() => setFeedbackOpen(false)}>סגור</Button>
         </div>
       </aside>

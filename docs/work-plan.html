@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>תוכנית עבודה ArguLens AI</title>
-<meta name="claude:search" content="תוכנית עבודה לצוות פרויקט גמר בן ארבעה חברים שעובד בשני זוגות: אבני דרך ותאריכים לסמסטר א', ציר זמן בסגנון גאנט, חלוקת אחריות לפי זוגות ותחומים וראשי פרקים לסמסטר ב'. אפשר לסנן לפי חבר צוות ולעדכן סטטוס של כל אבן דרך בלחיצה. דף בעברית מימין לשמאל בכחול כהה ולבן, בדומה ללוח פרויקט או מפת דרכים.">
+<meta name="claude:search" content="תוכנית עבודה לצוות פרויקט גמר בן ארבעה חברים שעובד בשני זוגות: אבני דרך ותאריכים לסמסטר א', ציר זמן בסגנון גאנט, חלוקת אחריות לפי זוגות ותחומים, ראשי פרקים לסמסטר ב' ורעיונות לשיפור. אפשר לסנן לפי חבר צוות ולעדכן סטטוס של כל אבן דרך בלחיצה. דף בעברית מימין לשמאל בכחול כהה ולבן, בדומה ללוח פרויקט או מפת דרכים.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,10 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .ways li{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px}
 .ways b{display:block}
 footer{font-size:13px;color:var(--mut)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:20px}
+.idea{padding:18px;border-radius:14px;border:1px solid var(--line)}
+.idea .when{font-size:13px;font-weight:700;color:var(--brand);margin-bottom:4px}
+.idea p{color:var(--mut);font-size:15px;margin-top:4px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.pbar i{transition:width .4s}}
 </style>
@@ -141,7 +145,7 @@ footer{font-size:13px;color:var(--mut)}
 <section class="band" id="owners-s" style="padding-top:0">
   <div class="in">
     <h2>מי אחראי על מה</h2>
-    <p class="lead">הצוות עובד בשני זוגות. בתוך כל זוג יש אחראי/ת לכל תחום, ובן/בת הזוג הוא/היא הגיבוי, כדי שהעבודה תמשיך גם בתקופת מבחנים.</p>
+    <p class="lead">הצוות עובד בשני זוגות. בכל זוג שני החברים אחראים יחד על כל התחומים של הזוג ומגבים זה את זה, כך שהעבודה ממשיכה גם בתקופת מבחנים.</p>
     <div id="owners"></div>
   </div>
 </section>
@@ -159,7 +163,7 @@ footer{font-size:13px;color:var(--mut)}
     <div>
       <h2>איך אנחנו עובדים</h2>
       <ul class="ways">
-        <li><b>פגישת צוות שבועית</b>30–45 דקות: מה נעשה, מה הבא, מה תקוע. שי מסכם/ת בקובץ אחד.</li>
+        <li><b>פגישת צוות שבועית</b>30–45 דקות: מה נעשה, מה הבא, מה תקוע. שי ואלן מסכמים בקובץ אחד.</li>
         <li><b>עבודה בזוגות</b>כל זוג מנהל את המשימות שלו, ובפגישה השבועית מסנכרנים את נקודות החיבור בין הממשק ל-Backend.</li>
         <li><b>לוח משימות ב-GitHub Projects</b>לכל משימה יש אחראי/ת ותאריך יעד.</li>
         <li><b>ענפים ו-Pull Requests</b>חבר/ת צוות נוסף/ת סוקר/ת לפני מיזוג ל-main. מפתחות API נשמרים רק ב-.env.</li>
@@ -170,6 +174,14 @@ footer{font-size:13px;color:var(--mut)}
       <h2>סיכונים ומה עושים איתם</h2>
       <div class="scroll"><table class="stack" id="risks"><thead><tr><th>סיכון</th><th>מה עושים</th><th>אחראי/ת</th></tr></thead><tbody></tbody></table></div>
     </div>
+  </div>
+</section>
+
+<section class="band" id="ideas" style="padding-top:0">
+  <div class="in">
+    <h2>רעיונות לשיפור</h2>
+    <p class="lead">רעיונות שעלו בבניית ה-Mock. התזמון הוא הצעה, ונחליט עליו בפגישת צוות.</p>
+    <div class="ideas" id="ideasL"></div>
   </div>
 </section>
 
@@ -197,33 +209,31 @@ const M=[
  {id:"m10",t:"מפגש 5: סיכום סמסטר א'",tba:"יפורסם",lead:[],team:ALL,p:"התאריך יפורסם בהמשך."},
  {id:"m11",t:"מפגש עם מנחי הפרויקטים",tba:"ייקבע",lead:[],team:ALL,p:"התאריך ייקבע בהמשך."}
 ];
+// each card: who = owners (all equally responsible), bk = backup (omitted when the owners back each other up)
 const PAIRS=[
- {t:"זוג א': ניהול וממשק משתמש",m:["shai","ellen"]},
- {t:"זוג ב': דאטה, סוכנים ו-Backend",m:["ido","shaked"]}
+ {t:"זוג א': ניהול וממשק משתמש",m:["shai","ellen"],cards:[
+  {who:["shai","ellen"],t:"ניהול וממשק משתמש, אחריות משותפת",i:["לו\"ז, סיכומי פגישות והגשות ב-Moodle","קשר עם המנחה ואיסוף הדרישות","ריכוז המסמכים, המצגות ויום הפרויקטים","React, הגרף האינטראקטיבי ומסכי המערכת","RTL, נגישות ומצב הצגה","הטמעת הדרישות שהמנחה גוזר מה-Mock"]}]},
+ {t:"זוג ב': דאטה, סוכנים ו-Backend",m:["ido","shaked"],cards:[
+  {who:["ido","shaked"],t:"דאטה, סוכנים ו-Backend, אחריות משותפת",i:["חילוץ טענות וסוכני AI","FastAPI ו-Backend","DF-QuAD, What-If ורגישות","איסוף וניקוי פסקי דין","מאגר חוקים והלכות","השוואה לפסיקה בפועל"]}]}
 ];
-const O={
- shai:{bk:"ellen",t:"ניהול, מנחים, מסמכים ומצגות",i:["לו\"ז, סיכומי פגישות והגשות ב-Moodle","קשר עם המנחה ואיסוף הדרישות","ריכוז המסמכים, המצגות ויום הפרויקטים"]},
- ellen:{bk:"shai",t:"ממשק משתמש (Frontend)",i:["React, הגרף האינטראקטיבי ומסכי המערכת","RTL, נגישות ומצב הצגה","הטמעת הדרישות שהמנחה גוזר מה-Mock"]},
- ido:{bk:"shaked",t:"LLM, סוכנים, Backend ומנוע QBAF",i:["חילוץ טענות וסוכני AI","FastAPI ו-Backend","DF-QuAD, What-If ורגישות"]},
- shaked:{bk:"ido",t:"דאטה, מאגר ידע ואבלואציה",i:["איסוף וניקוי פסקי דין","מאגר חוקים והלכות","השוואה לפסיקה בפועל"]}
-};
 const B=[
- {t:"מערכת Full-Stack מלאה",o:["ido","shaked","ellen"],i:["חיבור FastAPI לממשק ה-React שנבנה מה-Mock (אלן בצד הממשק)","העלאת מסמך אמיתי, שמירת תיקים והיסטוריה","אבטחה והגנה על מפתחות API"]},
- {t:"סוכני AI ומאגר ידע משפטי (RAG)",o:["ido","shaked"],i:["תזמור סוכני תביעה, הגנה, ראיות, ידע משפטי, Critic ואסטרטגיה","אחזור חוקים ופסיקה לכל טענה","קישור כל טענה לציטוט במסמך המקור"]},
- {t:"אלגוריתמיקה מתקדמת",o:["ido","shaked"],i:["חישוב עוצמת טיעונים וזיהוי הצד ה\"מנצח\"","What-If, ניתוח רגישות וטיעונים קריטיים","השוואה בין סמנטיקות"]},
- {t:"ממשק וחוויית משתמש",o:["ellen","shai"],i:["הטמעת הדרישות שהמנחה גזר מה-Mock","נגישות, RTL ומצב כהה","דו\"ח להדפסה"]},
- {t:"אבלואציה מול נתוני אמת",o:["shaked","ido"],i:["ECHR (373 תיקים), MADON (272) וקורפוס עברי","מדדים: דיוק הכרעה, איכות חילוץ ונאמנות למקור","סדרת ניסויים ודו\"ח תוצאות"]},
- {t:"בדיקות, פיילוט ופריסה",o:["shai","ellen","ido"],i:["בדיקות יחידה ואינטגרציה","בדיקות עם סטודנטים למשפטים או עורכי דין (שי ואלן)","פריסה לשרת המחלקה (עידו)"]},
- {t:"ספר פרויקט ויום הפרויקטים",o:["shai","ellen"],i:["ספר הפרויקט הסופי (כולם כותבים)","פוסטר, סרטון הדגמה ומצגת","הצגת מערכת מלאה ועובדת"]}
+ {t:"מערכת Full-Stack מלאה",o:["ido","shaked","shai","ellen"],l:2,i:["חיבור FastAPI לממשק ה-React שנבנה מה-Mock (שי ואלן בצד הממשק)","העלאת מסמך אמיתי, שמירת תיקים והיסטוריה","אבטחה והגנה על מפתחות API"]},
+ {t:"סוכני AI ומאגר ידע משפטי (RAG)",o:["ido","shaked"],l:2,i:["תזמור סוכני תביעה, הגנה, ראיות, ידע משפטי, Critic ואסטרטגיה","אחזור חוקים ופסיקה לכל טענה","קישור כל טענה לציטוט במסמך המקור"]},
+ {t:"אלגוריתמיקה מתקדמת",o:["ido","shaked"],l:2,i:["חישוב עוצמת טיעונים וזיהוי הצד ה\"מנצח\"","What-If, ניתוח רגישות וטיעונים קריטיים","השוואה בין סמנטיקות"]},
+ {t:"ממשק וחוויית משתמש",o:["shai","ellen"],l:2,i:["הטמעת הדרישות שהמנחה גזר מה-Mock","נגישות, RTL ומצב כהה","דו\"ח להדפסה"]},
+ {t:"אבלואציה מול נתוני אמת",o:["ido","shaked"],l:2,i:["ECHR (373 תיקים), MADON (272) וקורפוס עברי","מדדים: דיוק הכרעה, איכות חילוץ ונאמנות למקור","סדרת ניסויים ודו\"ח תוצאות"]},
+ {t:"בדיקות, פיילוט ופריסה",o:["shai","ellen","ido","shaked"],l:2,i:["בדיקות יחידה ואינטגרציה","בדיקות עם סטודנטים למשפטים או עורכי דין (שי ואלן)","פריסה לשרת המחלקה (עידו ושקד)"]},
+ {t:"ספר פרויקט ויום הפרויקטים",o:["shai","ellen"],l:2,i:["ספר הפרויקט הסופי (כולם כותבים)","פוסטר, סרטון הדגמה ומצגת","הצגת מערכת מלאה ועובדת"]}
 ];
 const R=[
- ["איסוף הדאטה הושלם רק חלקית","השלמה בספרינט 1 במקביל לחיבור ה-POC, והאב-טיפוס להאקתון נבנה על הדאטה הקיים","shaked"],
- ["הקורפוס העברי עדיין בבנייה","מתחילים באבלואציה על ECHR ו-MADON ובונים את הקורפוס העברי במקביל","shaked"],
- ["עלות או מגבלות של API למודל השפה","Caching, מודל קטן לפיתוח ותקציב מוגדר","ido"],
- ["טעויות משפטיות של המודל","סוכן Critic, אימות מקורות, בקרה אנושית והצהרה שהכלי אינו ייעוץ משפטי","ido"],
- ["עיכוב באישור המסמך או בסגירת הדרישות","מעקב מול המנחה בכל פגישה, ופאנל \"משוב מנחה\" ב-Mock שמייצא רשימת דרישות לפי עדיפות","shai"],
- ["עומס מבחנים","בן/בת הזוג משמש/ת גיבוי, ספרינטים קצרים והגשה מוקדמת למנחה","shai"]
+ ["איסוף הדאטה הושלם רק חלקית","השלמה בספרינט 1 במקביל לחיבור ה-POC, והאב-טיפוס להאקתון נבנה על הדאטה הקיים",["ido","shaked"]],
+ ["הקורפוס העברי עדיין בבנייה","מתחילים באבלואציה על ECHR ו-MADON ובונים את הקורפוס העברי במקביל",["ido","shaked"]],
+ ["עלות או מגבלות של API למודל השפה","Caching, מודל קטן לפיתוח ותקציב מוגדר",["ido","shaked"]],
+ ["טעויות משפטיות של המודל","סוכן Critic, אימות מקורות, בקרה אנושית והצהרה שהכלי אינו ייעוץ משפטי",["ido","shaked"]],
+ ["עיכוב באישור המסמך או בסגירת הדרישות","מעקב מול המנחה בכל פגישה, ופאנל \"משוב מנחה\" ב-Mock שמייצא רשימת דרישות לפי עדיפות",["shai","ellen"]],
+ ["עומס מבחנים","בן/בת הזוג משמש/ת גיבוי, ספרינטים קצרים והגשה מוקדמת למנחה",["shai","ellen","ido","shaked"]]
 ];
+const IDEAS=[{"t": "לחבר את ה-Mock ל-FastAPI של ה-POC", "w": "האב-טיפוס להאקתון יציג ממשק אמיתי מעל הצנרת הקיימת", "o": ["ido", "shaked", "shai", "ellen"], "l": 2, "when": "לפני ההאקתון"}, {"t": "להשתמש בייצוא \"משוב מנחה\" מה-Mock כבסיס לדרישות", "w": "המנחה מסמן כל פיצ'ר כחובה, רצוי או לא נדרש, והרשימה נכנסת ישר למסמך הדרישות", "o": ["shai", "ellen"], "l": 2, "when": "לפני ההאקתון"}, {"t": "פלט מובנה (JSON schema) לכל סוכן", "w": "טענות, קשרים ומקורות מגיעים בפורמט קבוע, ופחות שגיאות פענוח", "o": ["ido", "shaked"], "l": 2, "when": "ספרינט 2"}, {"t": "Caching לקריאות למודל השפה", "w": "חוסך עלות וזמן בהרצות חוזרות על אותו מסמך", "o": ["ido", "shaked"], "l": 2, "when": "ספרינט 2"}, {"t": "תזמור הסוכנים עם LangGraph", "w": "זרימה מסודרת בין הסוכנים, כולל לולאת ה-Critic, עם לוגים לכל שלב", "o": ["ido", "shaked"], "l": 2, "when": "סמסטר ב'"}, {"t": "Human in the loop: עו\"ד מאשר/ת טענות וקשרים לפני החישוב", "w": "מגדיל אמינות ומאפשר לתקן טעויות של המודל", "o": ["shai", "ellen", "ido", "shaked"], "l": 2, "when": "סמסטר ב'"}, {"t": "מצב אבלואציה מול פסיקה בפועל", "w": "השוואת הכרעת המודל להכרעה האמיתית על ECHR ו-MADON, עם מדדים", "o": ["ido", "shaked"], "l": 2, "when": "סמסטר ב'"}, {"t": "סט מתויג קטן של פסקי דין בעברית", "w": "מאפשר למדוד את איכות החילוץ בעברית, לא רק באנגלית", "o": ["ido", "shaked"], "l": 2, "when": "סמסטר ב'"}, {"t": "השוואה בין כמה סמנטיקות חישוב", "w": "בדיקה אם ההכרעה יציבה גם בשיטות אחרות מלבד DF-QuAD", "o": ["ido", "shaked"], "l": 2, "when": "סמסטר ב'"}];
 const LBL={done:"הושלם",doing:"בתהליך",todo:"מתוכנן",tba:"טרם נקבע",partial:"הושלם חלקית",wait:"ממתין לאישור מנחה"};
 const ORDER=["todo","doing","partial","wait","done"];
 const today=new Date();today.setHours(0,0,0,0);
@@ -277,15 +287,19 @@ function list(){
   document.getElementById("progB").style.width=`${done/dated.length*100}%`;
 }
 function owners(){
-  document.getElementById("owners").innerHTML=PAIRS.map(g=>`<div class="pair${!who||g.m.includes(who)?"":" dim"}"><h3>${esc(g.t)}: ${g.m.map(k=>P[k].n).join(" ו")}</h3><div class="owners">${g.m.map(k=>{const o=O[k];return`<div class="o"><h3><span class="dot" style="background:${P[k].c}"></span>${P[k].n}: ${esc(o.t)}</h3><ul>${o.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="bk">גיבוי: ${P[o.bk].n}</div></div>`}).join("")}</div></div>`).join("");
+  const card=o=>`<div class="o"><h3>${o.who.map(k=>`<span class="dot" style="background:${P[k].c}"></span>`).join("")}${o.who.map(k=>P[k].n).join(" ו")}: ${esc(o.t)}</h3><ul>${o.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="bk">${o.bk?`גיבוי: ${P[o.bk].n}`:"שניהם אחראים יחד ומגבים זה את זה"}</div></div>`;
+  document.getElementById("owners").innerHTML=PAIRS.map(g=>`<div class="pair${!who||g.m.includes(who)?"":" dim"}"><h3>${esc(g.t)}: ${g.m.map(k=>P[k].n).join(" ו")}</h3><div class="owners">${g.cards.map(card).join("")}</div></div>`).join("");
 }
 function semb(){
-  document.getElementById("chs").innerHTML=B.map((b,i)=>`<div class="ch${!who||b.o.includes(who)?"":" dim"}"><div class="k">פרק ${i+1}</div><h3>${esc(b.t)}</h3><div class="own">${b.o.map((k,j)=>chip(k,j===0)).join("")}</div><ul>${b.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  document.getElementById("chs").innerHTML=B.map((b,i)=>`<div class="ch${!who||b.o.includes(who)?"":" dim"}"><div class="k">פרק ${i+1}</div><h3>${esc(b.t)}</h3><div class="own">${b.o.map((k,j)=>chip(k,j<(b.l||1))).join("")}</div><ul>${b.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
 }
 function risks(){
-  document.querySelector("#risks tbody").innerHTML=R.map(r=>`<tr class="${!who||who===r[2]?"":"dim"}"><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${chip(r[2])}</td></tr>`).join("");
+  document.querySelector("#risks tbody").innerHTML=R.map(r=>`<tr class="${!who||[].concat(r[2]).includes(who)?"":"dim"}"><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><div class="own" style="margin:0">${[].concat(r[2]).map(k=>chip(k)).join("")}</div></td></tr>`).join("");
 }
-function all(){people();next();gantt();list();owners();semb();risks()}
+function ideas(){
+  document.getElementById("ideasL").innerHTML=IDEAS.map(x=>`<div class="idea${!who||x.o.includes(who)?"":" dim"}"><div class="when">${esc(x.when)}</div><h3>${esc(x.t)}</h3><p>${esc(x.w)}</p><div class="own">${x.o.map((k,j)=>chip(k,j<(x.l||1))).join("")}</div></div>`).join("");
+}
+function all(){people();next();gantt();list();owners();semb();risks();ideas()}
 
 document.getElementById("people").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;who=b.dataset.w||null;all()});
 document.getElementById("ms").addEventListener("click",e=>{

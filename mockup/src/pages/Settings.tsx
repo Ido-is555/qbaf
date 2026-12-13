@@ -1,9 +1,10 @@
 import { Download, Moon, RotateCcw, Sun } from "lucide-react";
+import { saveText } from "../utils/share";
 import { useApp } from "../state/AppContext";
 import { Button, Card, Chip, PageHeader, Segmented, Toggle, cx } from "../components/ui";
 import { FEATURES, ROUTE_LABEL, type Route } from "../data/features";
 
-export function exportFeedback(feedback: Record<string, { priority?: string; note?: string }>) {
+export function exportFeedback(feedback: Record<string, { priority?: string; note?: string }>, toast?: (m: string, k?: "success" | "info" | "warn") => void) {
   const P: Record<string, string> = { must: "חובה", nice: "רצוי", no: "לא נדרש" };
   let md = "# משוב מנחה — דירוג דרישות מתוך ה-Mock UI\n\n";
   (Object.keys(FEATURES) as Route[]).forEach((r) => {
@@ -13,8 +14,7 @@ export function exportFeedback(feedback: Record<string, { priority?: string; not
     rows.forEach((f) => (md += `| ${f.label} | ${P[feedback[f.id]?.priority ?? ""] ?? "—"} | ${feedback[f.id]?.note ?? ""} |\n`));
     md += "\n";
   });
-  const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
-  const a = document.createElement("a"); a.href = url; a.download = "supervisor_requirements_feedback.md"; a.click(); URL.revokeObjectURL(url);
+  return saveText("supervisor_requirements_feedback.md", md, "text/markdown;charset=utf-8", toast, "קובץ הדרישות");
 }
 
 export default function Settings() {
@@ -48,7 +48,7 @@ export default function Settings() {
           <Row t="טיפול במעגלים" d="גרף אציקלי: חישוב מדויק בסדר טופולוגי; מעגלים: איטרציה עד התכנסות" c={<Toggle on onChange={() => toast("ההגדרה קבועה בגרסת ההדגמה", "info")} />} />
         </Card>
         <Card title="משוב מנחה ונתוני הדגמה">
-          <Row t="ייצוא משוב המנחה" d={`${Object.values(feedback).filter((f) => f.priority).length} יכולות דורגו — קובץ Markdown לרשימת הדרישות`} c={<Button icon={<Download size={15} />} onClick={() => exportFeedback(feedback)}>ייצוא</Button>} />
+          <Row t="ייצוא משוב המנחה" d={`${Object.values(feedback).filter((f) => f.priority).length} יכולות דורגו — קובץ Markdown לרשימת הדרישות`} c={<Button icon={<Download size={15} />} onClick={() => exportFeedback(feedback, toast)}>ייצוא</Button>} />
           <Row t="איפוס נתוני ההדגמה" d="מחזיר את כל המסכים למצב ההתחלתי (המשוב נשמר)" c={<Button variant="danger" icon={<RotateCcw size={15} />} onClick={() => { resetDemo(); toast("נתוני ההדגמה אופסו", "success"); }}>איפוס</Button>} />
         </Card>
       </div>
