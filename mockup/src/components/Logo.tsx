@@ -1,6 +1,6 @@
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="ArguLens AI">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="ArgueGraph">
       <rect width="32" height="32" rx="8" fill="#0F172A" />
       <circle cx="15" cy="15" r="9.2" fill="none" stroke="#334155" strokeWidth="1.4" />
       <line x1="21.6" y1="21.6" x2="26" y2="26" stroke="#60A5FA" strokeWidth="2.4" strokeLinecap="round" />
@@ -16,7 +16,7 @@ export function LogoMark({ size = 30 }: { size?: number }) {
 export function LogoWord() {
   return (
     <div className="leading-none">
-      <div className="text-[15.5px] font-bold tracking-tight text-ink ltr" style={{ fontFamily: "Inter" }}>ArguLens<span className="text-brand"> AI</span></div>
+      <div className="text-[15.5px] font-bold tracking-tight text-ink ltr" style={{ fontFamily: "Inter" }}>Argue<span className="text-brand">Graph</span></div>
       <div className="text-[10.5px] text-muted mt-1">ניתוח וסימולציה של טיעונים משפטיים</div>
     </div>
   );

@@ -13,7 +13,7 @@ export interface GraphApi { zoomIn: () => void; zoomOut: () => void; fit: () => 
 interface NodeData extends Record<string, unknown> {
   arg: Argument; strength?: number; delta?: number; showScores: boolean; compact: boolean;
   selected: boolean; dim: boolean; removed: boolean; highlight: boolean; pulse: boolean; pulseKey: number;
-  inCount: number; isCollapsed: boolean; onToggle?: (id: string) => void; approved?: boolean; critical?: boolean;
+  inCount: number; isCollapsed: boolean; onToggle?: (id: string) => void; critical?: boolean;
 }
 
 const SIZE = { full: { w: 232, h: 100 }, compact: { w: 128, h: 50 }, mini: { w: 178, h: 74 } };
@@ -44,10 +44,10 @@ const ArgNode = memo(function ArgNode({ data }: NodeProps) {
     return (
       <div dir="rtl" key={d.pulse ? d.pulseKey : undefined} title={`${a.id} · ${a.title}`}
         className={cx("relative rounded-md bg-surface text-right", d.pulse && "propagate")}
-        style={{ width: s.w, height: s.h, border: a.hypothetical ? "2px dashed #9333EA" : "1px solid var(--line)", opacity: d.removed ? 0.3 : 1, boxShadow: "var(--shadow)" }}>
+        style={{ width: s.w, height: s.h, border: "1px solid var(--line)", opacity: d.removed ? 0.3 : 1, boxShadow: "var(--shadow)" }}>
         <Handle type="target" position={Position.Left} />
         <Handle type="source" position={Position.Right} />
-        <div className="absolute top-0 bottom-0 right-0 w-[3px] rounded-r-md" style={{ background: a.hypothetical ? "#9333EA" : isRoot ? "#0F172A" : sideColor }} />
+        <div className="absolute top-0 bottom-0 right-0 w-[3px] rounded-r-md" style={{ background: isRoot ? "#0F172A" : sideColor }} />
         <div className="pr-2 pl-1.5 pt-1">
           <div className="flex items-center gap-1">
             <span className="mono text-[11.5px] font-bold">{a.id}</span>
@@ -62,23 +62,21 @@ const ArgNode = memo(function ArgNode({ data }: NodeProps) {
       </div>
     );
   }
-  const border = a.hypothetical ? "2px dashed #9333EA" : a.review && !d.approved ? "1.5px solid #D97706" : "1px solid var(--line)";
   return (
     <div dir="rtl" key={d.pulse ? d.pulseKey : undefined}
       className={cx("relative rounded-[10px] bg-surface text-right transition-[opacity,box-shadow] duration-200", d.pulse && "propagate", d.selected && "ring-2 ring-brand ring-offset-2 ring-offset-bg")}
-      style={{ width: s.w, minHeight: s.h, border, opacity: d.removed ? 0.32 : d.dim ? 0.2 : 1, boxShadow: d.highlight ? "0 0 0 3px rgba(37,99,235,.25), var(--shadow)" : isRoot ? "0 4px 14px rgba(15,23,42,.10)" : "var(--shadow)", background: isRoot ? "linear-gradient(var(--surface),var(--surface)) padding-box" : undefined }}>
+      style={{ width: s.w, minHeight: s.h, border: "1px solid var(--line)", opacity: d.removed ? 0.32 : d.dim ? 0.2 : 1, boxShadow: d.highlight ? "0 0 0 3px rgba(37,99,235,.25), var(--shadow)" : isRoot ? "0 4px 14px rgba(15,23,42,.10)" : "var(--shadow)", background: isRoot ? "linear-gradient(var(--surface),var(--surface)) padding-box" : undefined }}>
       <Handle type="target" position={Position.Left} />
       <Handle type="source" position={Position.Right} />
-      <div className="absolute top-0 bottom-0 right-0 w-[4px] rounded-r-[10px]" style={{ background: a.hypothetical ? "#9333EA" : isRoot ? "#0F172A" : sideColor }} />
+      <div className="absolute top-0 bottom-0 right-0 w-[4px] rounded-r-[10px]" style={{ background: isRoot ? "#0F172A" : sideColor }} />
       <div className={cx("pr-3 pl-2.5", d.compact ? "py-1.5" : "py-2")}>
         <div className="flex items-center gap-1.5 text-[10.5px] text-muted">
           <span className="mono font-semibold text-ink/70">{a.id}</span>
           {!d.compact && <span>·</span>}
-          {!d.compact && <span>{isRoot ? "מסקנה מרכזית" : a.hypothetical ? "היפותטי" : KIND_LABEL[a.kind]}</span>}
+          {!d.compact && <span>{isRoot ? "מסקנה מרכזית" : KIND_LABEL[a.kind]}</span>}
           <span className="flex-1" />
           {d.critical && !d.compact && <span className="text-[9.5px] font-bold text-attack bg-attack/10 rounded px-1">קריטי</span>}
           {kbFor(a.id).length > 0 && !d.compact && <span title={`${kbFor(a.id).length} מקורות משפטיים מקושרים`} className="text-[#0891B2]"><Scale size={11} /></span>}
-          {a.review && !d.approved && <span title="דורש בדיקה אנושית" className="w-1.5 h-1.5 rounded-full bg-warn" />}
           <VerIcon v={a.verification} size={12} />
         </div>
         <div className={cx("font-semibold text-ink leading-snug mt-0.5", d.compact ? "text-[11.5px] line-clamp-2" : isRoot ? "text-[14px]" : "text-[13px] line-clamp-2")} style={{ fontFamily: "var(--font-he)" }}>{a.title}</div>
@@ -128,7 +126,7 @@ export interface ArgGraphProps {
   removed?: Set<string>; dim?: Set<string>; highlightNodes?: Set<string>; highlightEdges?: Set<string>;
   showScores?: boolean; compact?: boolean; fitMinZoom?: number; collapsible?: boolean; layoutKey?: number;
   pulseIds?: Set<string>; pulseKey?: number; apiRef?: React.MutableRefObject<GraphApi | null>;
-  approved?: Record<string, boolean>; critical?: string[]; edgeFilter?: "all" | "support" | "attack"; interactive?: boolean;
+  critical?: string[]; edgeFilter?: "all" | "support" | "attack"; interactive?: boolean;
 }
 
 function Inner(p: ArgGraphProps) {
@@ -164,11 +162,11 @@ function Inner(p: ArgGraphProps) {
           removed: !!p.removed?.has(a.id), highlight: !!p.highlightNodes?.has(a.id) && p.selected !== a.id,
           pulse: !!p.pulseIds?.has(a.id), pulseKey: p.pulseKey ?? 0,
           inCount: p.edges.filter((e) => e.target === a.id).length, isCollapsed: collapsed.has(a.id),
-          onToggle: p.collapsible ? toggle : undefined, approved: p.approved?.[a.id], critical: p.critical?.includes(a.id),
+          onToggle: p.collapsible ? toggle : undefined, critical: p.critical?.includes(a.id),
         } satisfies NodeData,
       }));
     });
-  }, [p.args, p.strengths, p.baseline, p.selected, p.dim, p.removed, p.highlightNodes, p.showScores, positions, hidden, p.pulseIds, p.pulseKey, p.approved, p.critical, collapsed]); // eslint-disable-line
+  }, [p.args, p.strengths, p.baseline, p.selected, p.dim, p.removed, p.highlightNodes, p.showScores, positions, hidden, p.pulseIds, p.pulseKey, p.critical, collapsed]); // eslint-disable-line
 
   const fit = () => rf.fitView({ padding: 0.06, duration: 350, minZoom: p.fitMinZoom ?? 0.2 });
   useEffect(() => { const t = setTimeout(fit, 80); return () => clearTimeout(t); }, [idKey, p.layoutKey, compact]); // eslint-disable-line
@@ -205,9 +203,6 @@ function Inner(p: ArgGraphProps) {
       id: e.id, source: e.source, target: e.target, selected: sel,
       style: { stroke: gone ? "#94A3B8" : color, strokeWidth: sel || hl ? 3.2 : compact ? 1.6 : 2, strokeDasharray: sup ? undefined : "6 4", opacity: gone ? 0.35 : dimmed ? 0.12 : 1 },
       markerEnd: { type: MarkerType.ArrowClosed, color: gone ? "#94A3B8" : color, width: 16, height: 16 },
-      label: e.review && !compact && !gone ? "לבדיקה" : undefined,
-      labelStyle: { fill: "#B45309", fontSize: 10, fontWeight: 700 },
-      labelBgStyle: { fill: "#FEF3C7" }, labelBgPadding: [4, 2] as [number, number], labelBgBorderRadius: 4,
       animated: !!hl && !gone,
       interactionWidth: 14,
     };

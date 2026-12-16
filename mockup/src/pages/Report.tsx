@@ -5,7 +5,7 @@ import { useApp } from "../state/AppContext";
 import { Button, Chip, SimTag, VerBadge, cx } from "../components/ui";
 import { MiniGraph } from "../components/ArgGraph";
 import { verdictOf } from "../components/Verdict";
-import { ARGS, CASE, DOC, EDGES, EVIDENCE } from "../data/case";
+import { ARGS, CASE, EDGES, EVIDENCE } from "../data/case";
 import { CONTRIB, CRITICAL, ORIGINAL, PRESETS, ROOT_ORIG, scenarioRoot, sensitivity } from "../engine/model";
 import { answer, QUESTIONS, src } from "../data/strategy";
 import { fmt, fmtDelta } from "../engine/dfquad";
@@ -16,14 +16,13 @@ function H({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 export default function Report() {
-  const { go, depStatus, approved, evDecision, saved, reportItems, docMode, args, toast } = useApp();
+  const { go, depStatus, evDecision, saved, reportItems, docMode, args, toast } = useApp();
   const v = verdictOf(ROOT_ORIG);
   const sup = EDGES.filter((e) => e.type === "support").length;
   const sens = useMemo(() => sensitivity({ target: "C0", params: ["P1", "D1", "P6", "D9", "P2", "P3", "D8"], range: 0.2, n: 1000, seed: 42 }), []);
   const noEye = scenarioRoot(PRESETS[0]);
   const allFindings = QUESTIONS.flatMap((q) => answer(q.id).findings);
   const added = allFindings.filter((f) => reportItems.includes(f.id));
-  const reviewArgs = ARGS.filter((a) => a.review && !approved[a.id]);
   const evCount = (s: string) => EVIDENCE.filter((e) => e.status === s).length;
   const today = new Date().toLocaleDateString("he-IL");
 
@@ -47,7 +46,7 @@ export default function Report() {
       <article className="print-area card max-w-[980px] mx-auto px-12 py-10 text-[13.5px] leading-relaxed" data-tour="report">
         <header className="flex items-start justify-between border-b-2 border-navy dark:border-line pb-4">
           <div>
-            <div className="text-[11.5px] text-muted ltr text-right">ArguLens AI · Legal Argument Intelligence</div>
+            <div className="text-[11.5px] text-muted ltr text-right">ArgueGraph · Legal Argument Intelligence</div>
             <div className="text-[22px] font-bold mt-1" style={{ fontFamily: "var(--font-he)" }}>{CASE.title}</div>
             <div className="text-muted mt-0.5">{CASE.type} · {CASE.court} · {CASE.offense}</div>
           </div>
@@ -104,7 +103,7 @@ export default function Report() {
         </ul>
 
         <H n={6}>ממצאי תלות בין ראיות</H>
-        <p>שלושה פריטי מידע (E-01, E-03, E-04) מבוססים על תצפית אחת של ע"ת 1. ספירת המקור פעם אחת בלבד משנה את עוצמת הטענה המרכזית ב-<b className="mono">{fmtDelta(scenarioRoot({ removed: ["P4", "P8"], overrides: {}, hypos: [] }) - ROOT_ORIG)}</b>.
+        <p>שלושה פריטי מידע (E-01, E-03, E-04) מבוססים על תצפית אחת של ע"ת 1. ספירת המקור פעם אחת בלבד משנה את עוצמת הטענה המרכזית ב-<b className="mono">{fmtDelta(scenarioRoot({ removed: ["P4", "P8"], overrides: {} }) - ROOT_ORIG)}</b>.
           {" "}סטטוס: <b>{{ pending: "ממתין להחלטה אנושית", confirmed: "התלות אושרה על ידי המשתמש", rejected: "זיהוי התלות נדחה על ידי המשתמש" }[depStatus]}</b>.</p>
 
         <H n={7}>השוואת תרחישים</H>
@@ -126,21 +125,14 @@ export default function Report() {
           <div className="space-y-2">{added.map((f) => <div key={f.id} className="rounded-lg border border-line p-3"><div className="font-semibold">{f.title} <span className={cx("mono text-[12px]", f.impact < 0 ? "text-attack" : "text-support")}>{fmtDelta(f.impact)}</span></div><div className="text-muted text-[12.5px] mt-0.5">{f.body}</div></div>)}</div>
         </>)}
 
-        <H n={added.length ? 10 : 9}>המלצות לבדיקה אנושית</H>
-        <ul className="list-disc pr-5 space-y-1">
-          {reviewArgs.map((a) => <li key={a.id}><b className="mono">{a.id}</b> {a.title} — {DOC.find((p) => p.id === a.paraId) ? src(a.id) : ""}</li>)}
-          {reviewArgs.length === 0 && <li>כל הטיעונים שסומנו אושרו על ידי המשתמש.</li>}
-          <li>לאמת את כיול שעוני מערכות התיעוד לפני מתן משקל לתיעוד המצלמות.</li>
-        </ul>
-
-        <H n={added.length ? 11 : 10}>מגבלות הניתוח</H>
+        <H n={added.length ? 10 : 9}>מגבלות הניתוח</H>
         <div className="rounded-lg border border-warn/30 bg-warn/5 p-4 space-y-1.5 text-[13px]">
           <p>המערכת היא כלי תומך-ניתוח ואינה מחליפה שיקול דעת משפטי או שיפוטי. כל הממצאים מחייבים אימות אנושי.</p>
           <p>הציון מייצג את עוצמת הטיעון במודל המתמטי ואינו מייצג הסתברות להרשעה או לזיכוי.</p>
           <p>ציוני הבסיס וקשרי התמיכה/התקיפה נקבעו על ידי סוכני AI ועשויים לכלול שגיאות חילוץ; שינוי בהם משנה את התוצאה (ראו ניתוח רגישות).</p>
           <p>בגרסת ההדגמה ממצאי הסוכנים מדומים; חישובי DF-QuAD, ההשפעות, התרחישים וניתוח הרגישות מחושבים מקומית ובאופן דטרמיניסטי.</p>
         </div>
-        <footer className="mt-8 pt-3 border-t border-line flex items-center justify-between text-[11px] text-muted"><span>ArguLens AI · דו"ח הדגמה · {CASE.number}</span><SimTag kind="math" /></footer>
+        <footer className="mt-8 pt-3 border-t border-line flex items-center justify-between text-[11px] text-muted"><span>ArgueGraph · דו"ח הדגמה · {CASE.number}</span><SimTag kind="math" /></footer>
       </article>
     </div>
   );

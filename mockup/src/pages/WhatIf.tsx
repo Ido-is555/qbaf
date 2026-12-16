@@ -4,9 +4,9 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { useApp } from "../state/AppContext";
 import ArgGraph from "../components/ArgGraph";
 import Verdict, { verdictOf } from "../components/Verdict";
-import { Button, Card, Chip, Disclaimer, Modal, PageHeader, SimTag, cx } from "../components/ui";
-import { ARGS, EDGES, ROOT, type Edge } from "../data/case";
-import { ORIGINAL, PRESETS, ROOT_ORIG, hypoToArg, scenarioRoot } from "../engine/model";
+import { Button, Card, Disclaimer, Modal, PageHeader, SimTag, cx } from "../components/ui";
+import { ARGS, EDGES, ROOT } from "../data/case";
+import { ORIGINAL, PRESETS, ROOT_ORIG, scenarioRoot } from "../engine/model";
 import { fmt, fmtDelta } from "../engine/dfquad";
 
 export default function WhatIf() {
@@ -20,21 +20,15 @@ export default function WhatIf() {
   const root = modified[ROOT];
   const diff = root - ROOT_ORIG;
   const removed = useMemo(() => new Set(scenario.removed), [scenario.removed]);
-  const modArgs = useMemo(() => [...ARGS, ...scenario.hypos.map(hypoToArg)], [scenario.hypos]);
-  const modEdges: Edge[] = useMemo(() => [...EDGES, ...scenario.hypos.map((h) => ({ id: `h-${h.id}`, source: h.id, target: h.target, type: h.type }))], [scenario.hypos]);
-  const changed = useMemo(() => new Set(ARGS.filter((a) => !removed.has(a.id) && Math.abs((modified[a.id] ?? 0) - ORIGINAL[a.id]) > 0.004).map((a) => a.id).concat(scenario.hypos.map((h) => h.id))), [modified, removed, scenario.hypos]);
-  const sliderIds = [...new Set([...Object.keys(scenario.overrides), ...scenario.hypos.map((h) => h.id)])];
+  const changed = useMemo(() => new Set(ARGS.filter((a) => !removed.has(a.id) && Math.abs((modified[a.id] ?? 0) - ORIGINAL[a.id]) > 0.004).map((a) => a.id)), [modified, removed]);
+  const sliderIds = Object.keys(scenario.overrides);
   const chart = ARGS.filter((a) => changed.has(a.id) || removed.has(a.id)).map((a) => ({ id: a.id, name: `${a.id}`, orig: +ORIGINAL[a.id].toFixed(3), mod: removed.has(a.id) ? 0 : +(modified[a.id] ?? 0).toFixed(3) }));
 
   const toggleRemove = (id: string) => setScenario({ ...scenario, removed: removed.has(id) ? scenario.removed.filter((x) => x !== id) : [...scenario.removed, id] });
-  const setOverride = (id: string, v: number) => {
-    const h = scenario.hypos.find((x) => x.id === id);
-    if (h) setScenario({ ...scenario, hypos: scenario.hypos.map((x) => (x.id === id ? { ...x, base: v } : x)) });
-    else setScenario({ ...scenario, overrides: { ...scenario.overrides, [id]: v } });
-  };
+  const setOverride = (id: string, v: number) => setScenario({ ...scenario, overrides: { ...scenario.overrides, [id]: v } });
   const dropOverride = (id: string) => {
     const o = { ...scenario.overrides }; delete o[id];
-    setScenario({ ...scenario, overrides: o, hypos: scenario.hypos.filter((h) => h.id !== id) });
+    setScenario({ ...scenario, overrides: o });
   };
   const quick = [
     { l: "הסר עדות ראייה", act: () => toggleRemove("P1"), on: removed.has("P1") },
@@ -42,7 +36,6 @@ export default function WhatIf() {
     { l: "הסר טביעת אצבע", act: () => toggleRemove("P3"), on: removed.has("P3") },
     { l: "חזק את האליבי", act: () => setScenario({ ...scenario, overrides: { ...scenario.overrides, D1: 0.85, D8: 0.9 } }), on: scenario.overrides.D1 === 0.85 },
     { l: "הפחת אמינות העד", act: () => setScenario({ ...scenario, overrides: { ...scenario.overrides, P1: 0.45 } }), on: scenario.overrides.P1 === 0.45 },
-    { l: "הוסף טיעון נגד היפותטי", act: () => { const id = `H${scenario.hypos.length + 1}`; setScenario({ ...scenario, hypos: [...scenario.hypos, { id, title: "עד היפותטי: אדם אחר נראה בזירה", target: ROOT, type: "attack", base: 0.6 }] }); }, on: scenario.hypos.length > 0 },
   ];
   const allScenarios = [
     { name: "מצב מקורי", root: ROOT_ORIG },
@@ -109,14 +102,12 @@ export default function WhatIf() {
             <div className="space-y-3">
               {sliderIds.map((id) => {
                 const a = ARGS.find((x) => x.id === id);
-                const h = scenario.hypos.find((x) => x.id === id);
-                const v = h ? h.base : scenario.overrides[id];
+                const v = scenario.overrides[id];
                 return (
                   <div key={id}>
                     <div className="flex items-center gap-2 text-[12.5px]">
                       <span className="mono text-muted">{id}</span>
-                      <span className="flex-1 truncate font-medium">{a?.title ?? h?.title}</span>
-                      {h && <Chip color="#9333EA">היפותטי</Chip>}
+                      <span className="flex-1 truncate font-medium">{a?.title}</span>
                       <button onClick={() => dropOverride(id)} className="text-faint hover:text-attack cursor-pointer" title="הסר"><X size={13} /></button>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
@@ -155,7 +146,7 @@ export default function WhatIf() {
         <div className="space-y-4 min-w-0">
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {[{ t: "גרף מקורי", s: "Original Graph — ללא שינוי", args: ARGS, edges: EDGES, st: ORIGINAL, base: undefined, rem: undefined, pulse: undefined },
-              { t: "גרף לאחר שינוי", s: "Modified Graph — נגזר מהתרחיש", args: modArgs, edges: modEdges, st: modified, base: ORIGINAL, rem: removed, pulse: changed }].map((g, i) => (
+              { t: "גרף לאחר שינוי", s: "Modified Graph — נגזר מהתרחיש", args: ARGS, edges: EDGES, st: modified, base: ORIGINAL, rem: removed, pulse: changed }].map((g, i) => (
               <div key={g.t} className="card overflow-hidden" style={i === 1 ? { borderColor: "#9333EA44" } : undefined}>
                 <div className="flex items-center justify-between px-3.5 py-2 border-b border-line">
                   <div><div className="text-[13.5px] font-semibold">{g.t}</div><div className="text-[11px] text-muted">{g.s}</div></div>

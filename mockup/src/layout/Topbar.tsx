@@ -7,10 +7,10 @@ import { cx } from "../components/ui";
 import { ORIGINAL } from "../engine/model";
 
 const NOTIFS = [
-  { t: "לפני 2 דק'", text: "Critic Agent סימן 3 קשרים לבדיקה אנושית", route: "map" as Route, color: "#EA580C" },
+  { t: "לפני 2 דק'", text: "Critic Agent הוסיף הערות ל-3 קשרים בגרף", route: "map" as Route, color: "#EA580C" },
   { t: "לפני 5 דק'", text: "זוהתה תלות בין 3 פריטי ראיה (מקור משותף)", route: "evidence" as Route, color: "#D97706" },
   { t: "לפני 12 דק'", text: "תיק DEMO-2026-003 נמצא בניתוח", route: "cases" as Route, color: "#2563EB" },
-  { t: "אתמול", text: "תיק DEMO-2026-002 ממתין לבדיקה אנושית", route: "cases" as Route, color: "#D97706" },
+  { t: "אתמול", text: "הניתוח של תיק DEMO-2026-002 הושלם", route: "cases" as Route, color: "#059669" },
 ];
 
 export default function Topbar() {
@@ -37,7 +37,7 @@ export default function Topbar() {
     <header ref={ref} className="no-print h-[60px] shrink-0 border-b border-line bg-surface/85 backdrop-blur flex items-center gap-4 px-5 relative z-30">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1 text-[11.5px] text-muted">
-          <button className="hover:text-ink cursor-pointer" onClick={() => go("dashboard")}>ArguLens</button>
+          <button className="hover:text-ink cursor-pointer" onClick={() => go("dashboard")}>ArgueGraph</button>
           <ChevronLeft size={12} />
           <button className="hover:text-ink cursor-pointer mono" onClick={() => go("map")}>{CASE.number}</button>
           <ChevronLeft size={12} />

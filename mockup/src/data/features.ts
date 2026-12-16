@@ -6,7 +6,6 @@ export const FEATURES: Record<Route, { id: string; label: string }[]> = {
     { id: "dash-kpi", label: "מדדי KPI מסכמים" },
     { id: "dash-cases", label: "טבלת תיקים אחרונים" },
     { id: "dash-activity", label: "פיד פעילות סוכנים" },
-    { id: "dash-review", label: "תור בדיקה אנושית" },
     { id: "dash-preview", label: "תצוגה מקדימה של גרף" },
   ],
   cases: [
@@ -56,7 +55,6 @@ export const FEATURES: Record<Route, { id: string; label: string }[]> = {
     { id: "wi-sliders", label: "שינוי משקלות בסליידרים" },
     { id: "wi-compare", label: "השוואת גרף מקורי מול משתנה" },
     { id: "wi-save", label: "שמירה והשוואת תרחישים" },
-    { id: "wi-hypo", label: "הוספת טיעון היפותטי" },
   ],
   sensitivity: [
     { id: "se-mc", label: "סימולציית Monte Carlo" },

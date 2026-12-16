@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Crosshair, Edit3, Expand, FileText, FlaskConical, Maximize2, Minus, Plus, RotateCcw, Route as RouteIcon, Scale, Search, SlidersHorizontal, Swords, Target, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Crosshair, Edit3, Expand, FileText, FlaskConical, Maximize2, Minus, Plus, RotateCcw, Route as RouteIcon, Scale, Search, SlidersHorizontal, Target, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useApp } from "../state/AppContext";
 import ArgGraph, { type GraphApi } from "../components/ArgGraph";
 import { Button, Chip, Modal, Segmented, SideChip, SimTag, StrengthBar, Toggle, VerBadge, cx } from "../components/ui";
@@ -100,9 +100,9 @@ function DocViewer({ args, selected, onPick }: { args: Argument[]; selected: str
 function Inspector({ edgeId, setEdge }: { edgeId: string | null; setEdge: (id: string | null) => void }) {
   const app = useApp();
   const { selected, select, argById, approved, approve, editArg, go, setScenario, scenario, toast } = app;
-  const [modal, setModal] = useState<"edit" | "weight" | "counter" | null>(null);
+  const [modal, setModal] = useState<"edit" | "weight" | null>(null);
   const a = selected ? argById(selected) : undefined;
-  const [title, setTitle] = useState(""); const [text, setText] = useState(""); const [w, setW] = useState(0.5); const [ct, setCt] = useState("");
+  const [title, setTitle] = useState(""); const [text, setText] = useState(""); const [w, setW] = useState(0.5);
   const edge = edgeId ? EDGES.find((e) => e.id === edgeId) : null;
 
   if (edge) {
@@ -171,7 +171,6 @@ function Inspector({ edgeId, setEdge }: { edgeId: string | null; setEdge: (id: s
         <p className="text-[13px] text-ink/80 mt-1.5 leading-relaxed">{a.text}</p>
         <div className="text-[12px] text-muted mt-1">דובר: {a.speaker}</div>
       </div>
-      {a.review && !isApproved && <div className="rounded-lg border border-warn/35 bg-warn/5 px-3 py-2 text-[12.5px] text-warn font-medium">הטיעון סומן לבדיקה אנושית על ידי הסוכנים</div>}
       {isApproved && <div className="rounded-lg border border-verified/35 bg-verified/5 px-3 py-2 text-[12.5px] text-verified font-medium flex items-center gap-1.5"><Check size={14} />אושר על ידי המשתמש</div>}
 
       <div className="grid grid-cols-2 gap-2">
@@ -215,7 +214,6 @@ function Inspector({ edgeId, setEdge }: { edgeId: string | null; setEdge: (id: s
         <Button size="sm" icon={<FileText size={13} />} onClick={() => { const el = document.querySelector(`[data-arg="${a.id}"]`); el?.scrollIntoView({ block: "center", behavior: "smooth" }); toast(para ? `מקור: עמ' ${para.page}, פס' ${para.num}` : "אין מקור במסמך"); }}>הצג מקור</Button>
         <Button size="sm" icon={<Trash2 size={13} />} disabled={a.id === ROOT} onClick={() => { setScenario({ ...scenario, removed: [...new Set([...scenario.removed, a.id])] }); toast(`${a.id} הוסר בסימולציה — עוברים ל-What-If`, "info"); go("whatif"); }}>הסר בסימולציה</Button>
         <Button size="sm" icon={<SlidersHorizontal size={13} />} onClick={() => { setW(scenario.overrides[a.id] ?? a.base); setModal("weight"); }}>שנה משקל</Button>
-        <Button size="sm" icon={<Swords size={13} />} onClick={() => { setCt(""); setModal("counter"); }}>הוסף טיעון נגד</Button>
         <Button size="sm" variant={isApproved ? "subtle" : "primary"} icon={<Check size={13} />} disabled={isApproved} onClick={() => { approve(a.id); toast(`הטיעון ${a.id} אושר`, "success"); }}>{isApproved ? "אושר" : "אשר טיעון"}</Button>
       </div>
 
@@ -230,18 +228,13 @@ function Inspector({ edgeId, setEdge }: { edgeId: string | null; setEdge: (id: s
         <div className="flex items-center gap-3"><input type="range" min={0} max={1} step={0.01} value={w} onChange={(e) => setW(Number(e.target.value))} className="flex-1" /><span className="mono text-[18px] font-semibold w-12">{fmt(w)}</span></div>
         <div className="text-[12.5px] text-muted mt-2">המקור: <span className="mono">{fmt(a.base)}</span>. השינוי יחול על גרף הסימולציה בלבד — הגרף המקורי נשאר ללא שינוי.</div>
       </Modal>
-      <Modal open={modal === "counter"} onClose={() => setModal(null)} title={`הוספת טיעון נגד ל-${a.id}`}
-        footer={<><Button variant="agent" disabled={!ct.trim()} onClick={() => { const id = `H${scenario.hypos.length + 1}`; setScenario({ ...scenario, hypos: [...scenario.hypos, { id, title: ct.trim(), target: a.id, type: "attack", base: 0.5 }] }); setModal(null); toast(`נוסף טיעון היפותטי ${id}`, "info"); go("whatif"); }}>הוסף לסימולציה</Button><Button onClick={() => setModal(null)}>ביטול</Button></>}>
-        <input value={ct} onChange={(e) => setCt(e.target.value)} placeholder="לדוגמה: עד נוסף מסר כי ראה אדם אחר" className="w-full h-9 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink outline-none focus:border-brand" />
-        <div className="text-[12.5px] text-muted mt-2">הטיעון יסומן כהיפותטי (קו סגול מקווקו) וייכנס לסימולציה עם משקל בסיס 0.50.</div>
-      </Modal>
     </div>
   );
 }
 
 /* ---------------- Page ---------------- */
 export default function ArgumentMap() {
-  const { args, selected, select, approved, go } = useApp();
+  const { args, selected, select, go } = useApp();
   const [edge, setEdge] = useState<string | null>(null);
   const [side, setSide] = useState<"all" | "prosecution" | "defense">("all");
   const [edgeFilter, setEdgeFilter] = useState<"all" | "support" | "attack">("all");
@@ -306,7 +299,7 @@ export default function ArgumentMap() {
         <div className="flex-1 min-h-0 relative" data-tour="graph">
           <ArgGraph fitMinZoom={0.62} args={args} edges={EDGES} strengths={ORIGINAL} selected={selected} onSelect={(id) => select(id)} selectedEdge={edge} onEdgeSelect={setEdge}
             dim={dim} highlightNodes={hlNodes} highlightEdges={hlEdges} showScores={scores} collapsible layoutKey={layoutKey} apiRef={api}
-            approved={approved} critical={CRITICAL} edgeFilter={edgeFilter} />
+            critical={CRITICAL} edgeFilter={edgeFilter} />
 
           <div className="absolute top-3 right-3 card px-3 py-2 flex items-center gap-3 no-print">
             <div><div className="text-[11px] text-muted">עוצמת הטענה המרכזית</div><div className="mono text-[18px] font-semibold leading-tight">{fmt(ROOT_ORIG)}</div></div>
@@ -323,8 +316,6 @@ export default function ArgumentMap() {
             <div className="font-semibold text-[12px] mb-0.5">מקרא</div>
             <div className="flex items-center gap-2"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#16A34A" strokeWidth="2.2" /></svg>תמיכה</div>
             <div className="flex items-center gap-2"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="5 3" /></svg>תקיפה</div>
-            <div className="flex items-center gap-2"><span className="w-[26px] h-3 rounded border-2 border-dashed border-hypo" />היפותטי</div>
-            <div className="flex items-center gap-2"><span className="w-[26px] h-3 rounded border-[1.5px] border-warn" />דורש בדיקה אנושית</div>
             <div className="flex items-center gap-2"><span className="w-[26px] h-3 rounded ring-2 ring-brand" />טיעון נבחר</div>
             <div className="flex items-center gap-2"><span className="w-1 h-3 rounded bg-attack" /><span className="w-1 h-3 rounded bg-brand -mr-1" />צד: תביעה / הגנה</div>
           </div>

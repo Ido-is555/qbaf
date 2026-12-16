@@ -31,11 +31,11 @@ function FindingCard({ f }: { f: Finding }) {
         <div><div className="text-muted mb-1">ראיות רלוונטיות</div><div className="flex flex-wrap gap-1">{f.evidence.length ? f.evidence.map((e) => <Chip key={e} className="mono text-muted border-line">{e}</Chip>) : <span className="text-faint">—</span>}</div></div>
         <div><div className="text-muted mb-1">מקורות במסמך</div><div className="flex flex-wrap gap-1">{f.sources.map((s, i) => <Chip key={i} className="text-muted border-line">{s}</Chip>)}</div></div>
       </div>
-      <div className="mt-3 rounded-lg border border-line bg-surface-2/50 px-3 py-2 text-[12.5px]"><b>פעולה מומלצת לבדיקה אנושית: </b>{f.action}</div>
+      <div className="mt-3 rounded-lg border border-line bg-surface-2/50 px-3 py-2 text-[12.5px]"><b>פעולה מומלצת: </b>{f.action}</div>
       <div className="flex gap-1.5 mt-3">
         <Button size="sm" icon={<Network size={13} />} onClick={() => { select(f.nodeId); go("map"); }}>הצג בגרף</Button>
         <Button size="sm" icon={<FileText size={13} />} onClick={() => { select(f.nodeId); go("map"); toast(`מקור: ${f.sources[0]}`); }}>עבור למקור</Button>
-        <Button size="sm" variant="agent" icon={<FlaskConical size={13} />} onClick={() => { if (f.preset) applyPreset(f.preset); else setScenario({ removed: [f.nodeId], overrides: {}, hypos: [] }); go("whatif"); }}>הפעל סימולציה</Button>
+        <Button size="sm" variant="agent" icon={<FlaskConical size={13} />} onClick={() => { if (f.preset) applyPreset(f.preset); else setScenario({ removed: [f.nodeId], overrides: {} }); go("whatif"); }}>הפעל סימולציה</Button>
         <Button size="sm" variant={inReport ? "subtle" : "secondary"} disabled={inReport} icon={inReport ? <Check size={13} /> : <Plus size={13} />} onClick={() => { addToReport(f.id); toast("הממצא נוסף לדו\"ח", "success"); }}>{inReport ? "בדו\"ח" : "הוסף לדו\"ח"}</Button>
       </div>
     </div>
@@ -96,7 +96,7 @@ export default function Strategy() {
         </Card>
 
         <div className="space-y-4 min-w-0" data-tour="strategy-findings">
-          <div className="rounded-lg border border-agent/25 bg-agent/5 px-3.5 py-2.5 text-[12.5px] text-ink/85 flex items-center gap-2"><Sparkles size={14} className="text-agent" />ממצאים אלה מבוססים על המודל המתמטי ועל ניתוח AI מדומה, ונועדו לתמוך בשיקול דעת מקצועי — לא להחליף אותו. כל ממצא דורש בדיקה אנושית.</div>
+          <div className="rounded-lg border border-agent/25 bg-agent/5 px-3.5 py-2.5 text-[12.5px] text-ink/85 flex items-center gap-2"><Sparkles size={14} className="text-agent" />ממצאים אלה מבוססים על המודל המתמטי ועל ניתוח AI מדומה, ונועדו לתמוך בשיקול דעת מקצועי — לא להחליף אותו. כל ממצא מחייב אימות אנושי.</div>
           {!result && (
             <Card><div className="py-12 text-center text-muted text-[13px]">{thread.length ? <span className="flex items-center justify-center gap-2"><Loader2 size={15} className="animate-spin text-agent" />הסוכן מנתח…</span> : "תוצאות הניתוח יוצגו כאן"}</div></Card>
           )}

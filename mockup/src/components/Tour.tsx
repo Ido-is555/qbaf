@@ -15,10 +15,10 @@ const STEPS: Step[] = [
   { route: "map", target: "[data-tour=doc-panel]", title: "4 · קישור למקור", body: "בחירת הטיעון הקריטי \"עד הראייה זיהה את הנאשם\" מדגישה אוטומטית את הקטע המקורי בהכרעת הדין (עמ' 4, פס' 7). לחיצה על קטע מודגש בוחרת את הטיעון בגרף.", enter: (a) => a.select("P1") },
   { route: "evidence", target: "[data-tour=dependency]", title: "5 · סתירה ותלות בראיות", body: "Evidence Agent זיהה שדו\"ח המשטרה ועדות ע\"ת 2 נשענים על אותו עד — חשש לספירה כפולה — וכן סתירה בתיאור הלבוש בין גרסאות העד." },
   { route: "strategy", target: "[data-tour=strategy-findings]", title: "6 · Strategy Agent", body: "הסוכן האסטרטגי מפעיל כלים — קריאת הגרף, סימולציות DF-QuAD ודירוג השפעה — ומזהה את הטיעונים הקריטיים. ההשפעה המספרית מחושבת מקומית.", enter: (a) => { if (!a.thread.some((m) => m.qid === "critical")) a.ask("critical"); } },
-  { route: "whatif", target: "[data-tour=whatif-controls]", title: "7 · סימולטור What-If", body: "כאן בוחנים תרחישים חלופיים: הסרת ראיות, שינוי משקלות או הוספת טיעון היפותטי. הגרף המקורי לעולם אינו משתנה.", enter: (a) => a.resetScenario() },
+  { route: "whatif", target: "[data-tour=whatif-controls]", title: "7 · סימולטור What-If", body: "כאן בוחנים תרחישים חלופיים: הסרת ראיות או שינוי משקלות. הגרף המקורי לעולם אינו משתנה.", enter: (a) => a.resetScenario() },
   { route: "whatif", target: "[data-tour=whatif-compare]", title: "8 · הסרת עדות הראייה", body: "מסירים את עדות הראייה. המנוע מחשב מחדש את כל הגרף ומפיץ את השינוי עד הטענה המרכזית — הצמתים המושפעים מודגשים בסגול.", enter: (a) => a.applyPreset("no-eyewitness") },
   { route: "whatif", target: "[data-tour=whatif-compare]", title: "9 · תוצאות החישוב מחדש", body: "עוצמת הטענה המרכזית יורדת מתחת ל-0.50 ונטיית המודל מתהפכת. חשוב: הציון מייצג עוצמת טיעון במודל — לא הסתברות להרשעה." },
-  { route: "report", target: "[data-tour=report]", title: "10 · הדו\"ח המסכם", body: "כל הממצאים — טיעונים קריטיים, סתירות, תלויות, תרחישים ורגישות — מרוכזים בדו\"ח אחד הניתן להדפסה ולייצוא, כולל פרק מגבלות ובדיקה אנושית." },
+  { route: "report", target: "[data-tour=report]", title: "10 · הדו\"ח המסכם", body: "כל הממצאים — טיעונים קריטיים, סתירות, תלויות, תרחישים ורגישות — מרוכזים בדו\"ח אחד הניתן להדפסה ולייצוא, כולל פרק מגבלות." },
 ];
 
 export default function Tour() {

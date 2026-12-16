@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, Bot, CheckCircle2, FileSearch, Gavel, Network, Plus, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowLeft, Bot, FileSearch, Gavel, Network, Plus, ShieldAlert, Sparkles } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useApp } from "../state/AppContext";
 import { Button, Card, Chip, PageHeader, Stat, cx } from "../components/ui";
@@ -9,7 +9,7 @@ import Verdict from "../components/Verdict";
 import { ORIGINAL, ROOT_ORIG } from "../engine/model";
 
 const ACTIVITY = [
-  { agent: "critic", text: "סימן 3 קשרים הדורשים בדיקה אנושית", case: "DEMO-2026-001", t: "14:32" },
+  { agent: "critic", text: "הוסיף הערות ל-3 קשרים בגרף", case: "DEMO-2026-001", t: "14:32" },
   { agent: "evidence", text: "זיהה תלות בין 3 פריטי ראיה (מקור משותף)", case: "DEMO-2026-001", t: "14:31" },
   { agent: "strategy", text: "דירג 4 טיעונים קריטיים — עדות הראייה בראש", case: "DEMO-2026-001", t: "14:32" },
   { agent: "defense", text: "חילץ 11 טענות הגנה", case: "DEMO-2026-003", t: "14:20" },
@@ -17,10 +17,9 @@ const ACTIVITY = [
 ];
 
 export default function Dashboard() {
-  const { go, status, select, approved } = useApp();
+  const { go, status } = useApp();
   const sup = EDGES.filter((e) => e.type === "support").length;
   const att = EDGES.length - sup;
-  const review = ARGS.filter((a) => a.review && !approved[a.id]);
   const rows = CASES.map((c) => (c.demo ? { ...c, status: status === "running" ? ("running" as const) : c.status } : c));
   return (
     <div>
@@ -31,7 +30,7 @@ export default function Dashboard() {
         <Stat label="תיקים שנותחו" value="128" sub={<span><b className="text-support">+12</b> החודש</span>} icon={<Gavel size={15} />} />
         <Stat label="טיעונים שחולצו" value="3,412" sub="ממוצע 26.7 לתיק" icon={<Network size={15} />} accent="#7C3AED" />
         <Stat label="ראיות שנבדקו" value="1,086" sub={<span><b className="text-verified">71%</b> עם ביסוס מלא במסמך</span>} icon={<FileSearch size={15} />} accent="#059669" />
-        <Stat label="נקודות תורפה שזוהו" value="214" sub={<span><b className="text-warn">19</b> ממתינות לבדיקה אנושית</span>} icon={<ShieldAlert size={15} />} accent="#D97706" />
+        <Stat label="נקודות תורפה שזוהו" value="214" sub="ב-128 תיקים" icon={<ShieldAlert size={15} />} accent="#D97706" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5">
@@ -101,18 +100,6 @@ export default function Dashboard() {
                   </div>
                 );
               })}
-            </div>
-          </Card>
-          <Card title="דורשים בדיקה אנושית" sub={`${review.length} טיעונים סומנו על ידי הסוכנים`} action={<AlertTriangle size={16} className="text-warn" />} pad={false}>
-            <div className="divide-y divide-line/60">
-              {review.length === 0 && <div className="px-4 py-6 text-center text-[13px] text-muted flex items-center justify-center gap-2"><CheckCircle2 size={16} className="text-verified" />כל הטיעונים אושרו</div>}
-              {review.map((a) => (
-                <button key={a.id} onClick={() => { select(a.id); go("map"); }} className="w-full px-4 py-2.5 flex items-center gap-3 text-right hover:bg-surface-2/60 cursor-pointer">
-                  <span className="mono text-[11.5px] text-muted w-8">{a.id}</span>
-                  <span className="flex-1 text-[13px] truncate">{a.title}</span>
-                  <span className="text-[11px] text-warn">לבדיקה</span>
-                </button>
-              ))}
             </div>
           </Card>
           <div className="rounded-[10px] border border-agent/25 bg-agent/5 p-4">

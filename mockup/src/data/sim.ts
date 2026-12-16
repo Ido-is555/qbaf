@@ -61,7 +61,7 @@ export const LOGS: Record<AgentId, LogItem[]> = {
     { t: 10500, text: "מזהה טיעונים כפולים — לא נמצאו כפילויות", findings: 0 },
     { t: 11200, text: "חשד לספירה כפולה — נשלחה בקשת אימות ל-Evidence Agent", findings: 1, kind: "loop" },
     { t: 12900, text: "נוסף טיעון: \"דו\"ח המשטרה אינו ראיה עצמאית\"", findings: 2 },
-    { t: 13600, text: "הושלם — זוהו 3 קשרים הדורשים בדיקה אנושית", findings: 3, kind: "warn" },
+    { t: 13600, text: "הושלם — נוספו הערות ל-3 קשרים בגרף", findings: 3, kind: "warn" },
   ],
   strategy: [
     { t: 16100, text: "מחשב השפעה של כל טיעון על הטענה המרכזית" },

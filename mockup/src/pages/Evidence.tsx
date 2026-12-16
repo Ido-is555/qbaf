@@ -57,7 +57,7 @@ export default function Evidence() {
         <Stat label="ראיות עם ביסוס חלקי" value={cnt("partial")} icon={<Activity size={15} />} accent="#D97706" />
         <Stat label="סתירות אפשריות" value={cnt("contradiction")} icon={<AlertTriangle size={15} />} accent="#DC2626" />
         <Stat label="מקורות מידע תלויים" value={3} icon={<GitBranch size={15} />} accent="#D97706" sub="מבוססים על ע&quot;ת 1" />
-        <Stat label="ממתין לבדיקה אנושית" value={pending} icon={<Check size={15} />} accent="#2563EB" />
+        <Stat label="ממתין להחלטה" value={pending} icon={<Check size={15} />} accent="#2563EB" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_440px] gap-5">

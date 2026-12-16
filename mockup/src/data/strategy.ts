@@ -7,7 +7,6 @@ export const QUESTIONS = [
   { id: "remove-eye", q: "מה יקרה אם עדות הראייה תוסר?" },
   { id: "dependency", q: "אילו ראיות תלויות באותו מקור?" },
   { id: "contradictions", q: "האם קיימות סתירות בעדויות?" },
-  { id: "review", q: "אילו טיעונים דורשים בדיקה נוספת?" },
   { id: "set", q: "מהי קבוצת הטיעונים המשפיעה ביותר?" },
 ] as const;
 export type QId = (typeof QUESTIONS)[number]["id"];
@@ -75,16 +74,6 @@ export function answer(q: QId): { summary: string; findings: Finding[] } {
           { id: "f-con-2", severity: "medium", title: "אי התאמה בחותמות הזמן", body: "שעון המצלמות מקדים ב-12 דקות את רישומי האזעקה. כל עוד הפער אינו מוסבר, משקל התיעוד מופחת.", evidence: ["E-05", "E-06"], sources: [src("D2")], impact: -CONTRIB["D2"], impactLabel: "השפעת אי ההתאמה", action: "לבקש נתוני כיול של מערכות התיעוד", nodeId: "D2" },
         ],
       };
-    case "review": {
-      const rev = ARGS.filter((a) => a.review).map((a) => a.id);
-      return {
-        summary: `${rev.length} טיעונים סומנו על ידי הסוכנים כדורשים בדיקה אנושית: ${rev.join(", ")}. הסימון נובע מתלות במקור משותף, סתירה, או ביטחון חילוץ נמוך.`,
-        findings: [
-          { id: "f-rev-1", severity: "high", title: "טיעון שנוצר על ידי Critic Agent", body: "הטיעון \"דו\"ח המשטרה אינו ראיה עצמאית\" הוא הסקה של הסוכן ואינו טענה מפורשת של צד. ביטחון החילוץ: 0.78.", evidence: ["E-03"], sources: [src("D10")], impact: -CONTRIB["D10"], impactLabel: "השפעת הטיעון", action: "לאשר או לדחות את הטיעון במפקח הטיעונים", nodeId: "D10" },
-          { id: "f-rev-2", severity: "medium", title: "עדה שנייה — ביטחון חילוץ נמוך", body: "קשר התמיכה בין עדות ע\"ת 2 לזיהוי סומן לבדיקה: חלק מהעדות אינו תצפית עצמאית.", evidence: ["E-04"], sources: [src("P8")], impact: -CONTRIB["P8"], impactLabel: "השפעת הטיעון", action: "לבדוק את הקשר במפת הטיעונים", nodeId: "P8" },
-        ],
-      };
-    }
     case "set": {
       const b = bestSet(3);
       return {

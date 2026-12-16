@@ -20,7 +20,7 @@ export default function Cases() {
             <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-faint" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם או מספר תיק" className="w-full h-9 rounded-lg border border-line bg-surface-2 pr-9 pl-3 text-[13px] outline-none focus:border-brand" />
           </div>
-          <Segmented value={f} onChange={setF} size="sm" options={[{ value: "all", label: "הכל" }, { value: "done", label: "הושלם" }, { value: "review", label: "לבדיקה" }, { value: "running", label: "בניתוח" }, { value: "queued", label: "בתור" }]} />
+          <Segmented value={f} onChange={setF} size="sm" options={[{ value: "all", label: "הכל" }, { value: "done", label: "הושלם" }, { value: "running", label: "בניתוח" }, { value: "queued", label: "בתור" }]} />
           <span className="flex-1" /><span className="text-[12.5px] text-muted mono">{rows.length} תיקים</span>
         </div>
         <table className="w-full text-[13px]">

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, FlaskConical, HelpCircle, X, Info, CheckCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, HelpCircle, X, Info, CheckCheck, XCircle } from "lucide-react";
 import type { Verification, Side } from "../data/case";
 import { VER_LABEL, SIDE_LABEL } from "../data/case";
 import { useApp } from "../state/AppContext";
@@ -67,10 +67,10 @@ export function Chip({ children, className, color }: { children: React.ReactNode
 }
 
 export const VER_COLOR: Record<Verification, string> = {
-  verified: "#059669", partial: "#D97706", contradiction: "#DC2626", missing: "#64748B", hypothetical: "#9333EA",
+  verified: "#059669", partial: "#D97706", contradiction: "#DC2626", missing: "#64748B",
 };
 const VER_ICON: Record<Verification, React.ElementType> = {
-  verified: CheckCircle2, partial: CircleDashed, contradiction: AlertTriangle, missing: HelpCircle, hypothetical: FlaskConical,
+  verified: CheckCircle2, partial: CircleDashed, contradiction: AlertTriangle, missing: HelpCircle,
 };
 export function VerBadge({ v, compact }: { v: Verification; compact?: boolean }) {
   const I = VER_ICON[v];

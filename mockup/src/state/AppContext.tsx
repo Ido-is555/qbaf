@@ -88,7 +88,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<Scenario[]>([]);
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [pulseKey, setPulseKey] = useState(0);
-  const [saved, setSaved] = useState<SavedScenario[]>(() => readLS(LS.saved, []));
+  const [saved, setSaved] = useState<SavedScenario[]>(() => readLS<(SavedScenario & { sc: { hypos?: unknown[] } })[]>(LS.saved, []).filter((s) => !s.sc.hypos?.length));
 
   const [evDecision, setEvDec] = useState<Record<string, "approved" | "rejected">>({});
   const [depStatus, setDepStatus] = useState<Ctx["depStatus"]>("pending");
@@ -159,7 +159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     setHistory((h) => [...h, scenario]);
-    setScenarioRaw({ removed: [...p.removed], overrides: { ...p.overrides }, hypos: p.hypos.map((x) => ({ ...x })) });
+    setScenarioRaw({ removed: [...p.removed], overrides: { ...p.overrides } });
     setActivePreset(id);
     setPulseKey((k) => k + 1);
   }, [scenario]);

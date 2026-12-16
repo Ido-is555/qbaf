@@ -1,35 +1,23 @@
 import { evaluate, mulberry32, type QEdge, type QNode, type Strengths } from "./dfquad";
-import { ARGS, EDGES, ROOT, type Argument } from "../data/case";
+import { ARGS, EDGES, ROOT } from "../data/case";
 
-export interface Hypo { id: string; title: string; target: string; type: "support" | "attack"; base: number }
-export interface Scenario { removed: string[]; overrides: Record<string, number>; hypos: Hypo[] }
-export const EMPTY: Scenario = { removed: [], overrides: {}, hypos: [] };
+export interface Scenario { removed: string[]; overrides: Record<string, number> }
+export const EMPTY: Scenario = { removed: [], overrides: {} };
 
 export interface Preset extends Scenario { id: string; name: string; desc: string }
 export const PRESETS: Preset[] = [
-  { id: "no-eyewitness", name: "הסרת עדות הראייה", desc: "הסרת זיהוי ע\"ת 1 מהמודל", removed: ["P1"], overrides: {}, hypos: [] },
-  { id: "no-camera", name: "הסרת תיעוד המצלמות", desc: "התעלמות מתיעוד מצלמות האבטחה", removed: ["P2"], overrides: {}, hypos: [] },
-  { id: "no-fingerprint", name: "הסרת טביעת האצבע", desc: "הוצאת ראיית מז\"פ מהמודל", removed: ["P3"], overrides: {}, hypos: [] },
-  { id: "strong-alibi", name: "חיזוק האליבי", desc: "תיעוד חיצוני לאליבי ונתוני איכון מדויקים", removed: [], overrides: { D1: 0.85, D8: 0.9, D9: 0.7 }, hypos: [] },
-  { id: "low-reliability", name: "הפחתת אמינות העד", desc: "משקל בסיס 0.45 לזיהוי עד הראייה", removed: [], overrides: { P1: 0.45 }, hypos: [] },
-  { id: "hypo-counter", name: "טיעון נגד היפותטי", desc: "עד חדש מוסר כי ראה אדם אחר בזירה", removed: [], overrides: {}, hypos: [{ id: "H1", title: "עד היפותטי: אדם אחר נראה בזירה", target: "C0", type: "attack", base: 0.6 }] },
-  { id: "combined", name: "תרחיש משולב", desc: "ביטול הראיות התלויות + חיזוק האיכון", removed: ["P4", "P8"], overrides: { P1: 0.7, D8: 0.85 }, hypos: [] },
+  { id: "no-eyewitness", name: "הסרת עדות הראייה", desc: "הסרת זיהוי ע\"ת 1 מהמודל", removed: ["P1"], overrides: {} },
+  { id: "no-camera", name: "הסרת תיעוד המצלמות", desc: "התעלמות מתיעוד מצלמות האבטחה", removed: ["P2"], overrides: {} },
+  { id: "no-fingerprint", name: "הסרת טביעת האצבע", desc: "הוצאת ראיית מז\"פ מהמודל", removed: ["P3"], overrides: {} },
+  { id: "strong-alibi", name: "חיזוק האליבי", desc: "תיעוד חיצוני לאליבי ונתוני איכון מדויקים", removed: [], overrides: { D1: 0.85, D8: 0.9, D9: 0.7 } },
+  { id: "low-reliability", name: "הפחתת אמינות העד", desc: "משקל בסיס 0.45 לזיהוי עד הראייה", removed: [], overrides: { P1: 0.45 } },
+  { id: "combined", name: "תרחיש משולב", desc: "ביטול הראיות התלויות + חיזוק האיכון", removed: ["P4", "P8"], overrides: { P1: 0.7, D8: 0.85 } },
 ];
-
-export function hypoToArg(h: Hypo): Argument {
-  return {
-    id: h.id, title: h.title, text: "טיעון היפותטי שנוסף בסימולציה — אינו מופיע במסמך המקור.",
-    side: h.type === "attack" ? "defense" : "prosecution", kind: "counter", speaker: "סימולציה (משתמש)",
-    base: h.base, confidence: 1, verification: "hypothetical", paraId: "", quote: "", agent: "strategy", hypothetical: true,
-  };
-}
 
 export function build(sc: Scenario = EMPTY): { nodes: QNode[]; edges: QEdge[] } {
   const removed = new Set(sc.removed);
   const nodes: QNode[] = ARGS.filter((a) => !removed.has(a.id)).map((a) => ({ id: a.id, base: sc.overrides[a.id] ?? a.base }));
-  sc.hypos.forEach((h) => nodes.push({ id: h.id, base: sc.overrides[h.id] ?? h.base }));
   const edges: QEdge[] = EDGES.filter((e) => !removed.has(e.source) && !removed.has(e.target)).map(({ source, target, type }) => ({ source, target, type }));
-  sc.hypos.forEach((h) => { if (!removed.has(h.target)) edges.push({ source: h.id, target: h.target, type: h.type }); });
   return { nodes, edges };
 }
 
