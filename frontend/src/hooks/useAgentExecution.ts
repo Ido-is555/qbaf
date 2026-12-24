@@ -3,8 +3,8 @@ import {
   EXECUTION_UPDATES_AVAILABLE,
   subscribeToExecution,
 } from '../services/executionService'
-import { areReviewResultsAvailable } from '../services/resultsService'
 import { useExecutionStore } from '../stores/executionStore'
+import { useReviewStore } from '../stores/reviewStore'
 import { getAgentStats, getOverallProgress, getReviewReadiness } from '../utils/agentExecution'
 
 /**
@@ -16,6 +16,8 @@ export function useAgentExecution() {
   const snapshot = useExecutionStore((state) => state.snapshot)
   const applySnapshot = useExecutionStore((state) => state.applySnapshot)
   const analysisId = tracked?.analysisId ?? null
+  // Results are available once an extraction for this analysis has been received (services/resultsService.ts).
+  const reviewAnalysisId = useReviewStore((state) => state.session?.analysisId ?? null)
 
   useEffect(() => {
     if (!analysisId || !EXECUTION_UPDATES_AVAILABLE) return
@@ -35,7 +37,7 @@ export function useAgentExecution() {
     [snapshot],
   )
 
-  const review = getReviewReadiness(snapshot, snapshot ? areReviewResultsAvailable(snapshot.analysisId) : false)
+  const review = getReviewReadiness(snapshot, snapshot !== null && reviewAnalysisId === snapshot.analysisId)
 
   return { tracked, snapshot, stats: derived?.stats ?? null, progress: derived?.progress ?? null, review }
 }

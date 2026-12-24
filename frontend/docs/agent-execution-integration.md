@@ -58,12 +58,12 @@ Display rules built on this model:
 - **Agent counts**: one tile per status (completed, running, pending, blocked, failed), so pending
   and blocked agents are never combined. Agents with an unrecognised status get their own tile when
   present and are never counted as pending.
-- **Continue to review** requires both a `completed` analysis **and** confirmation from the
-  backend that reviewable results are available (`getReviewReadiness` in
-  `src/utils/agentExecution.ts`). Completion alone does not guarantee results. No such
-  confirmation is part of any contract yet, so `areReviewResultsAvailable()` in
-  `src/services/resultsService.ts` returns `false` and the action stays disabled, with a note
-  that results have not been confirmed.
+- **Continue to review** requires both a `completed` analysis **and** reviewable results
+  (`getReviewReadiness` in `src/utils/agentExecution.ts`). Completion alone does not guarantee
+  results: they count as available only once the extraction for that analysis has actually been
+  received (`src/stores/reviewStore.ts`), the same rule the Review page uses. Results cannot be
+  loaded yet (`src/services/resultsService.ts`), so the action stays disabled, with a note that
+  the results have not been received. See [review-integration.md](./review-integration.md).
 
 ## Information required from the backend team
 
@@ -109,7 +109,7 @@ Display rules built on this model:
 - After `startAnalysis()` returns an analysis ID, call
   `useExecutionStore.getState().trackAnalysis({ analysisId, submittedDocumentName })`, then
   navigate to the Agent Center.
-- Implement `areReviewResultsAvailable()` in `src/services/resultsService.ts` from the agreed
-  result-availability signal.
+- Implement result loading in `src/services/resultsService.ts` (see
+  [review-integration.md](./review-integration.md)); "continue to review" then follows from it.
 - Extend the status vocabularies in `src/types/execution.ts` and `src/constants/agentConfig.ts`
   to match the agreed values.

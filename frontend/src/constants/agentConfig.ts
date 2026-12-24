@@ -54,5 +54,5 @@ export const ACTIVITY_EVENT_DISPLAY: Record<ActivityEventType, { label: string; 
 /** Why "continue to review" is unavailable; keyed by ReviewReadiness reason. */
 export const REVIEW_BLOCKER_MESSAGES: Record<'not-completed' | 'results-unconfirmed', string> = {
   'not-completed': 'יתאפשר לאחר שהניתוח יושלם ותוצאותיו יהיו זמינות לסקירה.',
-  'results-unconfirmed': 'הניתוח הושלם, אך זמינות התוצאות לסקירה טרם אושרה מול השרת.',
+  'results-unconfirmed': 'הניתוח הושלם, אך תוצאות החילוץ לסקירה טרם התקבלו מהשרת.',
 }
