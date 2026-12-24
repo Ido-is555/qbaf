@@ -1,0 +1,30 @@
+{
+  "total_nodes": 14,
+  "exact_quote_matches": 14,
+  "whitespace_fixed_quotes": 0,
+  "char_fixed_quotes": 0,
+  "unmatched_quote_ids": [],
+  "root_id_fallback_used": false,
+  "dangling_edges_removed": 0,
+  "self_loops_removed": 0,
+  "duplicate_edges_removed": 0,
+  "root_outgoing_edges_removed": 0,
+  "cycle_edges_removed": 0,
+  "removed_cycle_edge_labels": [],
+  "isolated_nodes": [
+    "a10",
+    "a11",
+    "a12",
+    "a14",
+    "a4",
+    "a7"
+  ],
+  "disconnected_from_root": [
+    "a10",
+    "a11",
+    "a12",
+    "a14",
+    "a4",
+    "a7"
+  ]
+}
