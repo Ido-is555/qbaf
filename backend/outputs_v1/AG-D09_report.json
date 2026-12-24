@@ -1,0 +1,26 @@
+{
+  "total_nodes": 16,
+  "exact_quote_matches": 15,
+  "whitespace_fixed_quotes": 0,
+  "char_fixed_quotes": 0,
+  "unmatched_quote_ids": [
+    "a7"
+  ],
+  "root_id_fallback_used": false,
+  "dangling_edges_removed": 0,
+  "self_loops_removed": 0,
+  "duplicate_edges_removed": 0,
+  "root_outgoing_edges_removed": 0,
+  "cycle_edges_removed": 0,
+  "removed_cycle_edge_labels": [],
+  "isolated_nodes": [
+    "a6",
+    "a7"
+  ],
+  "disconnected_from_root": [
+    "a13",
+    "a2",
+    "a6",
+    "a7"
+  ]
+}
