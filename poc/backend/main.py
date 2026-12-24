@@ -1,10 +1,13 @@
 import json
+from typing import Any, Dict, List, Literal, Optional
+
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
-from qbaf_engine import evaluate_qbaf_df_quad, DEFAULT_BASE_SCORE
+from qbaf_analysis import GraphError, analyze_qbaf
+from qbaf_engine import DEFAULT_BASE_SCORE
 from llm_extractor import extract_qbaf_from_text
 
 load_dotenv()
@@ -25,6 +28,13 @@ SUPPORTED_EXTENSIONS = (".txt", ".json")
 class AnalyzeTextRequest(BaseModel):
     filename: str
     text: str
+
+
+class EvaluateRequest(BaseModel):
+    qbaf: Dict[str, Any]
+    source_text: Optional[str] = None
+    weights: Literal["uniform", "levels", "given"] = "uniform"
+    removed_ids: List[str] = []
 
 
 @app.get("/api/health")
@@ -67,12 +77,15 @@ async def upload_document(file: UploadFile = File(...)):
                 detail=f"קובץ ה-JSON אינו תואם למבנה QBAF הנדרש: {str(e)}",
             )
 
-        evaluated = evaluate_qbaf_df_quad(parsed_json, base_score=DEFAULT_BASE_SCORE)
+        try:
+            result = analyze_qbaf(parsed_json, weights="given")
+        except GraphError as e:
+            raise HTTPException(status_code=422, detail=str(e))
         return {
             "mode": "json",
             "filename": filename,
             "raw_text": content,
-            "qbaf": evaluated,
+            **result,
         }
 
     return {
@@ -93,7 +106,19 @@ def analyze_text(req: AnalyzeTextRequest):
 
     try:
         extracted = extract_qbaf_from_text(req.text, filename=req.filename)
-        evaluated = evaluate_qbaf_df_quad(extracted, base_score=DEFAULT_BASE_SCORE)
-        return {"qbaf": evaluated}
+        return analyze_qbaf(extracted, source_text=req.text)
+    except GraphError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"שגיאה בתהליך החילוץ והניתוח: {str(e)}")
+
+
+@app.post("/api/evaluate")
+def evaluate(req: EvaluateRequest):
+    """
+    IR07, IR08, RP03: חישוב הגרף ונתוני הסיכום אחרי שהמשתמש תיקן ואישר את הטענות. בלי קריאה למודל השפה.
+    """
+    try:
+        return analyze_qbaf(req.qbaf, req.source_text, req.weights, req.removed_ids)
+    except GraphError as e:
+        raise HTTPException(status_code=422, detail=str(e))
