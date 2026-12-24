@@ -1,0 +1,18 @@
+import { CloudUpload, Database, type LucideIcon } from 'lucide-react'
+import type { StartBlocker } from '../types/analysis'
+import type { DocumentSource } from '../types/document'
+
+export const DOCUMENT_SOURCE_OPTIONS: { value: DocumentSource; label: string; icon: LucideIcon }[] = [
+  { value: 'upload', label: 'העלאת קובץ', icon: CloudUpload },
+  { value: 'dataset', label: 'בחירה ממאגר', icon: Database },
+]
+
+export const MULTIPLE_FILES_MESSAGE = 'ניתן לבחור קובץ אחד בלבד.'
+
+export const START_BLOCKER_MESSAGES: Record<StartBlocker, string> = {
+  'no-document': 'יש לבחור מסמך כדי להתחיל ניתוח.',
+  validating: 'המסמך נבדק כעת.',
+  'invalid-document': 'יש לבחור מסמך תקין כדי להתחיל ניתוח.',
+  'dataset-unavailable': 'בחירה ממאגר אינה זמינה עדיין.',
+  'backend-unavailable': 'המסמך תקין. הפעלת הניתוח תתאפשר לאחר חיבור שרת הניתוח, שטרם הוגדר.',
+}

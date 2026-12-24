@@ -14,6 +14,8 @@
   --color-text: #1e293b;
   --color-muted: #64748b;
   --color-border: #e2e8f0;
+  --color-success: #15803d;
+  --color-danger: #dc2626;
 
   --color-plaintiff: #2563eb;
   --color-defendant: #d97706;
@@ -28,6 +30,8 @@
   --spacing-sidebar: 15rem;
   --spacing-sidebar-collapsed: 4rem;
   --spacing-control: 2.5rem;
+  /* Height of document preview panels: fills the viewport below the header, never below 24rem. */
+  --spacing-preview: max(24rem, calc(100dvh - 17rem));
 
   /* Display type scale (text-page-title, text-hero-title) */
   --text-page-title: 1.625rem;
