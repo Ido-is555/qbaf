@@ -48,7 +48,8 @@ These describe the frontend as it is implemented today.
    Windows-1255 are currently rejected on the client.
 7. **Response and progress.** Is an analysis synchronous or a long-running job? If it is a job:
    what identifies it, how is progress reported (polling, Server-Sent Events, WebSocket), and how is
-   it cancelled?
+   it cancelled? The Agent Center's detailed needs (agent definitions, statuses, events, progress
+   semantics) are listed in [agent-execution-integration.md](./agent-execution-integration.md).
 8. **Results.** Which response describes the extracted claims, evidence, relations and QBAF
    strengths that the Agents, Review, Graph, Evidence and Summary pages will display?
 9. **Errors and retries.** Which HTTP statuses and error codes exist, which are worth retrying, and
