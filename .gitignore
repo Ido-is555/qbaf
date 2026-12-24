@@ -15,3 +15,19 @@ build/
 # מערכת הפעלה ועורכים
 .DS_Store
 .vscode/
+
+# Local legal dataset, metadata and generated reports
+/data/*
+!/data/README.md
+
+# Private corpus exports, including copies outside data/
+ArgueGraph_*.json
+ArgueGraph_*.zip
+ArgueGraph_*.html
+ArgueGraph_40_local/
+private_original_api/
+PRIVATE_40_Staging_Full_Text.json
+40_Provenance.json
+Five_TwoParty_Drafts.json
+work_A*.json
+graph_A*.json
