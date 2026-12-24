@@ -29,5 +29,13 @@ private_original_api/
 PRIVATE_40_Staging_Full_Text.json
 40_Provenance.json
 Five_TwoParty_Drafts.json
+01_full_clean.json
+02_candidates.json
+03_private_source_map.json
+01_full_clean/
+02_candidate_review/
+03_private_raw/
+04_annotation_templates/
+review_report.json
 work_A*.json
 graph_A*.json

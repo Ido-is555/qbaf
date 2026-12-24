@@ -8,9 +8,10 @@ OFFSETS = "UTF-16, LF, end exclusive"
 PARTIES = ("תביעה", "הגנה", "צד ג׳", "משותף", "לא ברור")
 
 
-def blind_text(doc: dict, original: str) -> str:
+def blind_text(doc: dict, original: str, review: dict | None = None) -> str:
     key = doc["case_id"]
-    review = json.loads((DATA / "model_input" / f"{key}.json").read_bytes())
+    if review is None:
+        review = json.loads((DATA / "model_input" / f"{key}.json").read_bytes())
     if review["text_sha256"] != doc["text_sha256"] or review["blind_approved"] is not True:
         raise ValueError(f"{key}: blind review required")
     parts = []

@@ -1,4 +1,5 @@
 import json
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from unittest.mock import patch
 
 import annotation
 import dataset
+import model_input
 from collect_lawsite import extract
 from eda import analyze_text
 
@@ -15,7 +17,7 @@ class DatasetTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for module in (dataset, annotation):
+        for module in (dataset, annotation, model_input):
             override = patch.object(module, "DATA", self.root)
             override.start()
             self.addCleanup(override.stop)
@@ -123,3 +125,82 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(metrics["discussion_offset"], 4)
         self.assertEqual(metrics["joined_punctuation"], 1)
         self.assertTrue(metrics["has_reasoning"] and metrics["has_decision"])
+
+    def test_approved_export_maps_only_reviewed_text(self):
+        source = ("פרטים פרטיים: אדם לדוגמה.\r\nהתובע טוען  כי רכבו נפגע.הנתבע טען אחרת."
+                  "\r\nהכרעה: התביעה התקבלה.")
+        first = "התובע טוען  כי רכבו נפגע.הנתבע"
+        second = "טען אחרת."
+        self.body = source
+        self.store()
+        spans = [[source.index(part), source.index(part) + len(part)] for part in (first, second)]
+        review = dict(text_sha256=self.doc["text_sha256"], blind_approved=True,
+                      privacy_approved=True, model_approved=True, spans=spans, format="continuous-1")
+        expected = "התובע טוען כי רכבו נפגע. הנתבע טען אחרת."
+        self.doc["blind_sha256"] = dataset.digest(expected.encode())
+        dataset.save_manifest({"documents": [self.doc]})
+        (self.root / "model_input").mkdir()
+        (self.root / "model_input" / "T1.json").write_text(json.dumps(review), encoding="utf-8")
+        result = model_input.approved_model_input("T1")
+        self.assertEqual(result["text"], expected)
+        serialized = json.dumps(result, ensure_ascii=False)
+        self.assertNotIn("הכרעה", serialized)
+        self.assertNotIn("אדם לדוגמה", serialized)
+        cursor = 0
+        for part in result["source_map"]:
+            self.assertEqual(part["text_start"], cursor)
+            cursor = part["text_end"]
+            start, end = part["source_start"], part["source_end"]
+            if part["operation"] == "insert":
+                self.assertIsNone(start)
+                self.assertIsNone(end)
+            else:
+                self.assertTrue(any(a <= start < end <= b for a, b in spans))
+                if part["operation"] == "copy":
+                    self.assertEqual(expected[part["text_start"]:cursor], source[start:end])
+                else:
+                    self.assertTrue(source[start:end].isspace())
+                    self.assertEqual(expected[part["text_start"]:cursor], " ")
+        self.assertEqual(cursor, len(expected))
+        self.assertIn("normalize", {item["operation"] for item in result["source_map"]})
+        self.assertIn("insert", {item["operation"] for item in result["source_map"]})
+        with patch("sys.argv", ["model_input.py", "T1"]), patch("sys.stdout", new_callable=io.StringIO):
+            model_input.main()
+            output = self.root / "approved_model_input" / "T1.json"
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), result)
+            with self.assertRaises(FileExistsError):
+                model_input.main()
+
+    def test_export_requires_privacy_and_model_approval(self):
+        source = "טקסט חסוי. התובע טען כי רכבו נפגע בצומת והנתבע הכחיש. הכרעה חסויה."
+        self.body = source
+        self.store()
+        selected = "התובע טען כי רכבו נפגע בצומת והנתבע הכחיש."
+        self.doc["blind_sha256"] = dataset.digest(selected.encode())
+        dataset.save_manifest({"documents": [self.doc]})
+        start = source.index(selected)
+        review = dict(text_sha256=self.doc["text_sha256"], blind_approved=True,
+                      privacy_approved=True, model_approved=True, spans=[[start, start + len(selected)]])
+        (self.root / "model_input").mkdir()
+        path = self.root / "model_input" / "T1.json"
+        for field in ("privacy_approved", "model_approved", "blind_approved"):
+            with self.subTest(field=field):
+                path.write_text(json.dumps({**review, field: False}), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    model_input.approved_model_input("T1")
+
+    def test_legacy_mapping_preserves_newlines_and_unicode(self):
+        source = "סודי\r\nתאונה 🚗 התרחשה\r\nבצומת.\rעוד טענה.\nהכרעה"
+        selected = "תאונה 🚗 התרחשה\r\nבצומת.\rעוד טענה."
+        start = source.index(selected)
+        review = {"spans": [[start, start + len(selected)]]}
+        text, mapping = model_input.project_with_map(source, review)
+        self.assertEqual(text, selected.replace("\r\n", "\n").replace("\r", "\n"))
+        for item in mapping:
+            piece = text[item["text_start"]:item["text_end"]]
+            original = source[item["source_start"]:item["source_end"]]
+            if item["operation"] == "copy":
+                self.assertEqual(piece, original)
+            else:
+                self.assertEqual(piece, "\n")
+                self.assertIn(original, ("\r", "\r\n"))
