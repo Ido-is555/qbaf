@@ -1,99 +1,136 @@
-import type { Claim, Evidence, ExtractionResult, Relation } from './argumentation'
+import type { RequestFailure } from '../services/apiClient'
+import type { AnalysisResponse, EdgeType, Side } from './qbaf'
 
 /*
- * PROVISIONAL review model: the human review of an extraction result, held on the client until
- * server-side persistence exists. Not a backend contract. See docs/review-integration.md.
+ * The human review of one analysis response, held in memory only. Review metadata (status, origin)
+ * is frontend-only and is never sent to the backend: utils/evaluateRequest.ts builds the
+ * /api/evaluate payload from the received qbaf plus the reviewer's corrections.
  */
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected'
 
-/** Whether an item came from the extraction or was added by the reviewer. */
+/** Whether an item came from the analysis response or was added by the reviewer. */
 export type ItemOrigin = 'extracted' | 'manual'
 
-export type ReviewEntityType = 'claim' | 'evidence' | 'relation'
+/** Records that carry a review status: claims (qbaf.nodes) and relations (qbaf.edges). */
+export type ReviewEntityType = 'claim' | 'relation'
 
 /**
- * Review metadata carried by every item. Whether an item was modified is not stored: it is derived
- * by comparing the item with the frozen original (utils/reviewChanges.ts), so undoing an edit by
- * hand also clears it.
+ * The review tabs. Evidence is not an entity of its own in the API: each claim carries one nested
+ * evidence object, so the evidence tab is a view of the claims, and editing a quote edits its claim.
  */
+export type ReviewTab = 'claim' | 'evidence' | 'relation'
+
 export interface ReviewMeta {
   origin: ItemOrigin
   reviewStatus: ReviewStatus
-  /**
-   * Position of an extracted item in the original extraction. Links it to its original record even
-   * when the backend sent duplicate IDs (flagged by validation). Absent for manual items.
-   */
+  /** Position in the original qbaf.nodes / qbaf.edges. Absent for manual items. */
   originalIndex?: number
 }
 
-export type ReviewedClaim = Claim & ReviewMeta
-export type ReviewedEvidence = Evidence & ReviewMeta
-export type ReviewedRelation = Relation & ReviewMeta
+/** The editable part of a claim. Everything else is kept from the received node. */
+export interface ReviewNode extends ReviewMeta {
+  /** Stable: never changed by the review. Manual claims get a new id unique in the graph. */
+  id: string
+  claim_he: string
+  side: Side
+  /** evidence.quote_he. */
+  quote_he: string
+}
+
+export interface ReviewEdge extends ReviewMeta {
+  /**
+   * Local key of the relation. For extracted relations it is the backend's edge id
+   * (`source->target`); manual relations get a local key that is never sent.
+   */
+  id: string
+  source: string
+  target: string
+  type: EdgeType
+}
 
 export interface ReviewItems {
-  claim: ReviewedClaim[]
-  evidence: ReviewedEvidence[]
-  relation: ReviewedRelation[]
+  claim: ReviewNode[]
+  relation: ReviewEdge[]
 }
 
 export type ReviewAction = 'create' | 'update' | 'approve' | 'reject' | 'reopen' | 'remove'
 
-/** One user action, recorded in order. Values are copies; nothing references live state. */
+/** One reviewer action, in order. Values are copies. */
 export interface ReviewChange {
-  /** Sequence number within the session. */
   seq: number
   entityType: ReviewEntityType
   entityId: string
   action: ReviewAction
-  /** Changed fields before and after (update), or the status before and after (status changes). */
   before?: Record<string, unknown>
   after?: Record<string, unknown>
-  /** When the user made the change (client clock). */
+  /** Client clock. */
   at: string
 }
 
-/** The review of one analysis. Scoped to the backend-issued analysis ID. */
+/** A successful /api/evaluate response and the draft it was computed from. */
+export interface EvaluatedResult {
+  response: Readonly<AnalysisResponse>
+  /** `changes.length` of the draft that was sent. The result is current only while it still matches. */
+  draftRevision: number
+  receivedAt: string
+}
+
+export type EvaluationRequestState =
+  | { status: 'idle' }
+  | { status: 'submitting'; requestId: string; draftRevision: number; sentAt: string }
+  | { status: 'failed'; failure: RequestFailure; draftRevision: number; failedAt: string }
+
 export interface ReviewSession {
-  analysisId: string
-  /** The extraction as received, deep-frozen. Never edited. */
-  original: Readonly<ExtractionResult>
+  /** The local analysis run this review belongs to (types/analysisSession.ts). */
+  analysisSessionId: string
+  filename: string
+  /** The exact text that was analysed: the basis of every quote offset. */
+  sourceText: string
+  /** The /api/analyze response as received, deep-frozen. Never edited. */
+  original: Readonly<AnalysisResponse>
+  /** qbaf.root_id of the original response. The root claim is never replaced or removed. */
+  rootId: string
   items: ReviewItems
   changes: ReviewChange[]
-  /** A newer extraction that arrived while the draft had changes; applied only on request. */
-  incoming: Readonly<ExtractionResult> | null
-  /**
-   * Set only when a server-side submission of this exact draft confirms that graph construction can
-   * proceed; any later change clears it. Nothing sets it until persistence exists.
-   */
-  graphReadinessConfirmed: boolean
+  evaluation: EvaluationRequestState
+  /** The latest successful evaluation. Kept after later failures, but only current while unchanged. */
+  evaluated: EvaluatedResult | null
 }
 
 export type IssueSeverity = 'error' | 'warning'
 
 export type ReviewIssueCode =
+  | 'root-missing'
+  | 'root-rejected'
   | 'claim-text-required'
-  | 'evidence-description-required'
-  | 'invalid-party'
-  | 'duplicate-id'
-  | 'evidence-claim-missing'
-  | 'evidence-claim-rejected'
-  | 'evidence-without-claims'
+  | 'duplicate-claim-id'
   | 'relation-type-invalid'
   | 'relation-endpoint-missing'
-  | 'relation-endpoint-rejected'
+  | 'relation-self'
   | 'relation-duplicate'
   | 'relation-conflict'
-  | 'relation-self'
+  | 'relation-from-root'
+  | 'relation-endpoint-rejected'
   | 'relation-cycle'
-  | 'pending-items'
+  | 'claim-disconnected'
+  | 'claim-court'
+  | 'claim-side-unknown'
+  | 'relation-same-side-attack'
+  | 'relation-cross-side-support'
+  | 'quote-missing'
+  | 'quote-not-found'
+  | 'quote-edited'
 
-/** A validation finding. Errors block continuing to the graph; warnings need a reviewer's eye. */
+/**
+ * A finding of the frontend's validation. Errors block "אישור וחישוב מחדש"; warnings do not.
+ * Pending review items are not issues: they are tracked separately (utils/reviewSelectors.ts).
+ */
 export interface ReviewIssue {
   code: ReviewIssueCode
   severity: IssueSeverity
-  entityType: ReviewEntityType
-  /** The item to show when the user asks to locate the issue. */
+  /** Where to show the item. */
+  tab: ReviewTab
   entityId: string
   message: string
 }
@@ -107,32 +144,18 @@ export interface StatusCounts {
 
 export interface ReviewCounts extends StatusCounts {
   byType: Record<ReviewEntityType, StatusCounts>
+  /** Relations that will be removed together with a rejected claim; counted as decided. */
+  detachedRelations: number
 }
 
-/** Why continuing to the graph is unavailable. */
-export type GraphBlocker =
-  | 'pending-items'
-  | 'validation-errors'
-  | 'no-approved-claims'
-  | 'not-saved-on-server'
+/** Why "אישור וחישוב מחדש" is unavailable. */
+export type EvaluateBlocker = 'pending-items' | 'validation-errors' | 'evaluating'
 
-/** What the Review page can show for the current analysis. */
+/** What the Review page can show. */
 export type ReviewPageState =
   | { kind: 'no-analysis' }
   | { kind: 'not-started' }
-  | { kind: 'in-progress'; status: 'waiting' | 'queued' | 'running' | 'unknown' }
-  | { kind: 'failed' }
-  | { kind: 'results-unavailable' }
+  | { kind: 'analyzing' }
+  | { kind: 'analysis-failed'; failure: RequestFailure }
+  | { kind: 'analysis-cancelled' }
   | { kind: 'ready'; session: ReviewSession }
-
-/**
- * What the frontend would hand over when saving or submitting a review: the client-side content
- * only, not an agreed request schema.
- */
-export interface ReviewSubmission {
-  analysisId: string
-  /** Revision of the extraction the review is based on, for conflict detection. */
-  baseRevision?: number
-  items: ReviewItems
-  changes: ReviewChange[]
-}

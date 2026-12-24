@@ -1,50 +1,60 @@
 import { ArrowDown, TriangleAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 import { FIELD_ERROR_CLASSES, LABEL_CLASSES, SELECT_CLASSES } from '../../constants/formStyles'
-import { RELATION_TYPE_DISPLAY } from '../../constants/reviewConfig'
-import type { RelationType } from '../../types/argumentation'
-import type { ReviewedClaim } from '../../types/review'
+import { RELATION_TYPE_DISPLAY, ROOT_LABEL } from '../../constants/reviewConfig'
+import type { EdgeType } from '../../types/qbaf'
+import type { ReviewNode } from '../../types/review'
 import { cn } from '../../utils/cn'
 import type { RelationFields } from '../../utils/reviewChanges'
 import { EditorFrame } from './EditorFrame'
 
+/** Another active relation between the same two claims in the same direction. */
+export interface PairConflict {
+  kind: 'duplicate' | 'conflict'
+}
+
 interface RelationEditorProps {
   initial?: RelationFields
   wasApproved?: boolean
-  claims: ReviewedClaim[]
-  /** Returns the id of another active relation with the same endpoints and type, if any. */
-  findDuplicate: (fields: RelationFields) => string | null
+  claims: ReviewNode[]
+  rootId: string
+  findPairConflict: (fields: RelationFields) => PairConflict | null
   onSave: (fields: RelationFields) => void
   onCancel: () => void
 }
 
-const TYPES: RelationType[] = ['support', 'attack']
-const optionLabel = (claim: ReviewedClaim) => {
-  const text = claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text
-  return `${claim.id} · ${text || 'ללא נוסח'}`
-}
+const TYPES: EdgeType[] = ['support', 'attack']
 
-/** Chooses the source claim, the target claim and the relation type. Direction reads top to bottom. */
-export function RelationEditor({ initial, wasApproved = false, claims, findDuplicate, onSave, onCancel }: RelationEditorProps) {
+/**
+ * Chooses the source claim (the one that supports or attacks), the type and the target claim.
+ * Combinations the backend would silently drop (a claim to itself, a second relation between the
+ * same claims) cannot be saved.
+ */
+export function RelationEditor({ initial, wasApproved = false, claims, rootId, findPairConflict, onSave, onCancel }: RelationEditorProps) {
   const id = useId()
-  const [sourceClaimId, setSource] = useState(initial?.sourceClaimId ?? '')
-  const [targetClaimId, setTarget] = useState(initial?.targetClaimId ?? '')
-  const [type, setType] = useState<RelationType>(initial?.type ?? 'support')
+  const [source, setSource] = useState(initial?.source ?? '')
+  const [target, setTarget] = useState(initial?.target ?? '')
+  const [type, setType] = useState<EdgeType>(initial?.type ?? 'support')
   const [showErrors, setShowErrors] = useState(false)
 
-  const fields: RelationFields = { sourceClaimId, targetClaimId, type }
-  const missingEndpoint = !sourceClaimId || !targetClaimId
-  const duplicateOf = missingEndpoint ? null : findDuplicate(fields)
-  const isSelf = !missingEndpoint && sourceClaimId === targetClaimId
+  const fields: RelationFields = { source, target, type }
+  const missingEndpoint = !source || !target
+  const isSelf = !missingEndpoint && source === target
+  const conflict = missingEndpoint || isSelf ? null : findPairConflict(fields)
+  const fromRoot = source !== '' && source === rootId
 
   const submit = () => {
-    if (missingEndpoint || duplicateOf) return setShowErrors(true)
+    if (missingEndpoint || isSelf || conflict) return setShowErrors(true)
     onSave(fields)
   }
 
-  // Rejected claims cannot take part in the graph, so they are offered only if already selected.
+  // Rejected claims leave the graph, so they are offered only if already selected.
   const options = (selected: string) => claims.filter((claim) => claim.reviewStatus !== 'rejected' || claim.id === selected)
   const known = new Set(claims.map((claim) => claim.id))
+  const optionLabel = (claim: ReviewNode) => {
+    const text = claim.claim_he.length > 70 ? `${claim.claim_he.slice(0, 70)}…` : claim.claim_he
+    return `${claim.id}${claim.id === rootId ? ` (${ROOT_LABEL})` : ''} · ${text || 'ללא נוסח'}${claim.reviewStatus === 'rejected' ? ' (נדחתה)' : ''}`
+  }
 
   const endpoint = (label: string, value: string, onChange: (value: string) => void, suffix: string) => (
     <div>
@@ -57,7 +67,6 @@ export function RelationEditor({ initial, wasApproved = false, claims, findDupli
         {options(value).map((claim, index) => (
           <option key={`${claim.id}-${index}`} value={claim.id}>
             {optionLabel(claim)}
-            {claim.reviewStatus === 'rejected' ? ' (נדחתה)' : ''}
           </option>
         ))}
       </select>
@@ -72,7 +81,7 @@ export function RelationEditor({ initial, wasApproved = false, claims, findDupli
       saveLabel={initial ? 'שמירת השינויים' : 'הוספה'}
       note={wasApproved ? 'הקשר אושר בעבר. לאחר שמירת שינוי הוא יחזור לסטטוס "ממתין לסקירה".' : undefined}
     >
-      {endpoint('טענת המקור', sourceClaimId, setSource, 'source')}
+      {endpoint('טענת המקור (התומכת או התוקפת)', source, setSource, 'source')}
       <fieldset>
         <legend className={LABEL_CLASSES}>
           <span className="inline-flex items-center gap-1">
@@ -99,18 +108,25 @@ export function RelationEditor({ initial, wasApproved = false, claims, findDupli
           })}
         </div>
       </fieldset>
-      {endpoint('טענת היעד', targetClaimId, setTarget, 'target')}
+      {endpoint('טענת היעד (המושפעת)', target, setTarget, 'target')}
 
       {showErrors && missingEndpoint && <p className={FIELD_ERROR_CLASSES}>יש לבחור טענת מקור וטענת יעד.</p>}
-      {duplicateOf && (
+      {isSelf && (
         <p className={FIELD_ERROR_CLASSES} role="alert">
-          קשר זהה כבר קיים ({duplicateOf}). לא ניתן להוסיף אותו שוב.
+          טענה אינה יכולה לתמוך בעצמה או לתקוף את עצמה.
         </p>
       )}
-      {isSelf && (
+      {conflict && (
+        <p className={FIELD_ERROR_CLASSES} role="alert">
+          {conflict.kind === 'duplicate'
+            ? 'קשר זהה כבר קיים. לא ניתן להוסיף אותו שוב.'
+            : 'כבר קיים קשר בין אותן טענות באותו כיוון, מסוג אחר. יש לערוך את הקשר הקיים או לדחות אותו.'}
+        </p>
+      )}
+      {fromRoot && (
         <p className="flex items-center gap-1.5 text-xs text-warning">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-          טענת המקור וטענת היעד זהות. קשר כזה יסומן לבדיקה.
+          קשר שיוצא מהטענה המרכזית יסומן לבדיקה: לפי החוזה הטענה המרכזית היא יעד בלבד.
         </p>
       )}
     </EditorFrame>

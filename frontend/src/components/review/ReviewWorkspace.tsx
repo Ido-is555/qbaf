@@ -1,31 +1,27 @@
 import { FileText, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { PREVIEW_MAX_CHARS } from '../../constants/documentConfig'
-import { ENTITY_DISPLAY } from '../../constants/reviewConfig'
+import { TAB_DISPLAY } from '../../constants/reviewConfig'
 import { useReviewFilters } from '../../hooks/useReviewFilters'
-import { useSourceDocumentMatch } from '../../hooks/useSourceDocumentMatch'
 import { useReviewStore } from '../../stores/reviewStore'
-import type { SourceReference } from '../../types/argumentation'
-import type { SelectedDocument } from '../../types/document'
-import type { GraphBlocker, ReviewCounts, ReviewEntityType, ReviewIssue, ReviewSession } from '../../types/review'
+import type { EvaluateBlocker, ReviewCounts, ReviewIssue, ReviewNode, ReviewSession, ReviewTab } from '../../types/review'
 import { cn } from '../../utils/cn'
-import { getClaimDependents } from '../../utils/reviewSelectors'
-import { resolveQuoteRange, type TextRange } from '../../utils/sourceReference'
+import { getClaimRelations, getEvidenceView } from '../../utils/reviewSelectors'
+import { locateQuote, type TextRange } from '../../utils/sourceReference'
 import { ClaimDependents } from './ClaimDependents'
 import { DeleteConfirmationDialog } from './DeleteConfirmationDialog'
 import { ItemId } from './ReviewBadges'
 import { focusReviewItem } from './reviewDom'
-import type { EditingTarget } from './reviewListTypes'
+import type { EditingTarget, QuoteInfo } from './reviewListTypes'
 import { ReviewActions } from './ReviewActions'
 import { ReviewItemsPanel } from './ReviewItemsPanel'
 import { SourceDocumentPanel } from './SourceDocumentPanel'
 
 interface ReviewWorkspaceProps {
   session: ReviewSession
-  localDocument: SelectedDocument | null
   counts: ReviewCounts
   issues: ReviewIssue[]
-  graphBlockers: GraphBlocker[]
+  evaluateBlockers: EvaluateBlocker[]
 }
 
 type NarrowView = 'review' | 'document'
@@ -33,42 +29,51 @@ type NarrowView = 'review' | 'document'
 /**
  * Document on the right, review items on the left, side by side whenever the content area is at
  * least 48rem wide (a container query, not a viewport breakpoint). Narrower, a switch shows one
- * panel at a time. Below: draft status, validation summary and the continue action.
+ * panel at a time. Below: validation, the evaluation action and its result.
  */
-export function ReviewWorkspace({ session, localDocument, counts, issues, graphBlockers }: ReviewWorkspaceProps) {
+export function ReviewWorkspace({ session, counts, issues, evaluateBlockers }: ReviewWorkspaceProps) {
   const removeItem = useReviewStore((state) => state.removeItem)
-  const [activeTab, setActiveTab] = useState<ReviewEntityType>('claim')
+  const [activeTab, setActiveTab] = useState<ReviewTab>('claim')
   const { filters, updateFilters, resetFilters } = useReviewFilters()
   const [editing, setEditing] = useState<EditingTarget | null>(null)
-  const [removeTarget, setRemoveTarget] = useState<{ entityType: ReviewEntityType; id: string } | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<{ tab: 'claim' | 'relation'; id: string } | null>(null)
   const [highlight, setHighlight] = useState<TextRange | null>(null)
   const [narrowView, setNarrowView] = useState<NarrowView>('review')
 
-  const match = useSourceDocumentMatch(session.original.document, localDocument)
-  const documentText = match === 'matched' && localDocument?.content?.format === 'txt' ? localDocument.content.text : null
-
-  /** A locate action exists only when the quote resolves reliably within the displayed text. */
-  const getLocateHandler = (source: SourceReference | undefined) => {
-    if (documentText === null) return undefined
-    const range = resolveQuoteRange(documentText, source)
-    if (!range || range.end > PREVIEW_MAX_CHARS) return undefined
-    return () => {
-      setHighlight(range)
-      setNarrowView('document')
+  /** The backend's check of a claim's quote, and a highlight action only for an exact match. */
+  const getQuote = (node: ReviewNode): QuoteInfo => {
+    const view = getEvidenceView(session, node)
+    const location = locateQuote(session.sourceText, node.quote_he, view.start, view.end)
+    if (location.kind !== 'exact') return { status: view.status, location: location.kind }
+    if (location.range.end > PREVIEW_MAX_CHARS) return { status: view.status, location: 'beyond-preview' }
+    return {
+      status: view.status,
+      location: 'exact',
+      onLocate: () => {
+        setHighlight(location.range)
+        setNarrowView('document')
+      },
     }
   }
 
-  const locateIssue = (issue: ReviewIssue) => {
-    setActiveTab(issue.entityType)
-    resetFilters(issue.entityType, issue.code === 'pending-items' ? { status: 'pending' } : {})
+  const showItem = (tab: ReviewTab, id: string, patch: Parameters<typeof resetFilters>[1] = {}) => {
+    setActiveTab(tab)
+    resetFilters(tab, patch)
     setEditing(null)
     setNarrowView('review')
-    focusReviewItem(issue.entityType, issue.entityId)
+    focusReviewItem(tab, id)
   }
 
-  const changeTab = (entityType: ReviewEntityType) => {
-    setActiveTab(entityType)
+  const changeTab = (tab: ReviewTab) => {
+    setActiveTab(tab)
     setEditing(null)
+  }
+
+  const { claim, relation } = counts.byType
+  const tabCounts = {
+    claim: { total: claim.total, pending: claim.pending },
+    evidence: { total: session.items.claim.length, pending: 0 },
+    relation: { total: relation.total, pending: relation.pending },
   }
 
   return (
@@ -77,7 +82,7 @@ export function ReviewWorkspace({ session, localDocument, counts, issues, graphB
         {(
           [
             ['review', 'פריטי הסקירה', ListChecks],
-            ['document', 'המסמך המקורי', FileText],
+            ['document', 'המסמך שנותח', FileText],
           ] as const
         ).map(([view, label, Icon]) => (
           <button
@@ -100,12 +105,12 @@ export function ReviewWorkspace({ session, localDocument, counts, issues, graphB
       <div className="grid gap-4 @min-[48rem]:grid-cols-[minmax(17rem,5fr)_minmax(26rem,7fr)]">
         {/* First in the DOM, so on the right in RTL. */}
         <div className={cn('min-w-0 self-start', narrowView !== 'document' && 'hidden @min-[48rem]:block')}>
-          <SourceDocumentPanel identity={session.original.document} localDocument={localDocument} match={match} highlight={highlight} />
+          <SourceDocumentPanel filename={session.filename} text={session.sourceText} highlight={highlight} />
         </div>
         <div className={cn('min-w-0 @min-[48rem]:relative', narrowView !== 'review' && 'hidden @min-[48rem]:block')}>
           <ReviewItemsPanel
             session={session}
-            counts={counts}
+            tabCounts={tabCounts}
             activeTab={activeTab}
             onTabChange={changeTab}
             filters={filters[activeTab]}
@@ -113,20 +118,27 @@ export function ReviewWorkspace({ session, localDocument, counts, issues, graphB
             onClearFilters={() => resetFilters(activeTab)}
             editing={editing}
             onEditingChange={setEditing}
-            onRemoveRequest={(entityType, id) => setRemoveTarget({ entityType, id })}
-            getLocateHandler={getLocateHandler}
+            onRemoveRequest={(tab, id) => setRemoveTarget({ tab, id })}
+            getQuote={getQuote}
           />
         </div>
       </div>
 
-      <ReviewActions session={session} issues={issues} graphBlockers={graphBlockers} onLocateIssue={locateIssue} />
+      <ReviewActions
+        session={session}
+        counts={counts}
+        issues={issues}
+        evaluateBlockers={evaluateBlockers}
+        onLocateIssue={(issue) => showItem(issue.tab, issue.entityId)}
+        onShowPending={(tab, id) => showItem(tab, id, { status: 'pending' })}
+      />
 
       {removeTarget && (
         <RemoveDialog
           session={session}
           target={removeTarget}
           onConfirm={() => {
-            removeItem(removeTarget.entityType, removeTarget.id)
+            removeItem(removeTarget.tab, removeTarget.id)
             setRemoveTarget(null)
           }}
           onClose={() => setRemoveTarget(null)}
@@ -143,25 +155,21 @@ function RemoveDialog({
   onClose,
 }: {
   session: ReviewSession
-  target: { entityType: ReviewEntityType; id: string }
+  target: { tab: 'claim' | 'relation'; id: string }
   onConfirm: () => void
   onClose: () => void
 }) {
-  const dependents =
-    target.entityType === 'claim' ? getClaimDependents(session.items, target.id) : { evidence: [], relations: [] }
-  const blocked = dependents.evidence.length > 0 || dependents.relations.length > 0
-  const { singular } = ENTITY_DISPLAY[target.entityType]
+  const relations = target.tab === 'claim' ? getClaimRelations(session.items, target.id) : []
+  const blocked = relations.length > 0
+  const { singular } = TAB_DISPLAY[target.tab]
 
   return (
     <DeleteConfirmationDialog title={`הסרת ${singular} שנוספה ידנית`} canConfirm={!blocked} onConfirm={onConfirm} onClose={onClose}>
       <p>
-        הפריט <ItemId id={target.id} /> יוסר מהטיוטה. פריטים שחולצו מהמסמך אינם נמחקים לעולם; ניתן רק לדחות אותם.
+        הפריט <ItemId id={target.id} /> יוסר מהטיוטה. פריטים שהתקבלו מהשרת אינם נמחקים; ניתן רק לדחות אותם.
       </p>
       {blocked && (
-        <ClaimDependents
-          dependents={dependents}
-          intro="לא ניתן להסיר את הטענה כל עוד פריטים אחרים מפנים אליה. יש לעדכן או להסיר אותם תחילה:"
-        />
+        <ClaimDependents relations={relations} intro="לא ניתן להסיר את הטענה כל עוד קשרים מפנים אליה. יש לערוך או להסיר אותם תחילה:" />
       )}
     </DeleteConfirmationDialog>
   )

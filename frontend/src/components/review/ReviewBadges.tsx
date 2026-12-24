@@ -1,33 +1,33 @@
-import { CircleQuestionMark, PencilLine } from 'lucide-react'
+import { CircleQuestionMark, PencilLine, Target } from 'lucide-react'
 import {
   MODIFIED_LABEL,
   ORIGIN_LABEL,
-  PARTY_DISPLAY,
+  QUOTE_STATUS_DISPLAY,
   RELATION_TYPE_DISPLAY,
   REVIEW_STATUS_DISPLAY,
+  ROOT_LABEL,
+  SIDE_DISPLAY,
 } from '../../constants/reviewConfig'
-import type { Party, RelationType } from '../../types/argumentation'
+import type { EdgeType, Side } from '../../types/qbaf'
 import type { ItemOrigin, ReviewStatus } from '../../types/review'
 import { cn } from '../../utils/cn'
+import type { EvidenceStatus } from '../../utils/reviewSelectors'
 import { StatusBadge } from '../common/StatusBadge'
 
 export function ReviewStatusBadge({ status }: { status: ReviewStatus }) {
   return <StatusBadge {...REVIEW_STATUS_DISPLAY[status]} />
 }
 
-/** Party attribution. Unrecognised values are shown as such, never mapped to a party. */
-export function PartyBadge({ party }: { party: Party }) {
-  const display = PARTY_DISPLAY[party]
-  if (!display) {
-    return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-2 py-0.5 text-xs font-medium text-danger">
-        שיוך לא תקין
-      </span>
-    )
-  }
+export function QuoteStatusBadge({ status }: { status: EvidenceStatus }) {
+  return <StatusBadge {...QUOTE_STATUS_DISPLAY[status]} />
+}
+
+/** The side that raised a claim. `unknown` is shown as such, never mapped to a party. */
+export function SideBadge({ side }: { side: Side }) {
+  const display = SIDE_DISPLAY[side] ?? SIDE_DISPLAY.unknown
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap', display.badge)}>
-      {party === 'unknown' ? (
+      {side === 'unknown' ? (
         <CircleQuestionMark className="size-3.5" aria-hidden="true" />
       ) : (
         <span className={cn('size-2 rounded-full', display.dot)} aria-hidden="true" />
@@ -38,7 +38,17 @@ export function PartyBadge({ party }: { party: Party }) {
   )
 }
 
-export function RelationTypeBadge({ type }: { type: RelationType }) {
+/** Marks the root claim (qbaf.root_id): the claim the whole graph is about. */
+export function RootBadge() {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white">
+      <Target className="size-3.5" aria-hidden="true" />
+      {ROOT_LABEL}
+    </span>
+  )
+}
+
+export function RelationTypeBadge({ type }: { type: EdgeType }) {
   const display = RELATION_TYPE_DISPLAY[type]
   if (!display) {
     return <span className="inline-flex shrink-0 items-center rounded-md border border-danger/30 bg-danger/5 px-2 py-0.5 text-xs font-medium text-danger">סוג קשר לא תקין</span>
@@ -52,7 +62,7 @@ export function RelationTypeBadge({ type }: { type: RelationType }) {
   )
 }
 
-/** Origin and, for extracted items, whether the reviewer changed them. */
+/** Origin and, for received items, whether the reviewer changed them. */
 export function OriginBadges({ origin, modified }: { origin: ItemOrigin; modified: boolean }) {
   return (
     <>

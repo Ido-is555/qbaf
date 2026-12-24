@@ -4,7 +4,7 @@ import { ReviewWorkspace } from '../components/review/ReviewWorkspace'
 import { useReview } from '../hooks/useReview'
 
 export function ReviewPage() {
-  const { pageState, localDocument, derived } = useReview()
+  const { pageState, derived } = useReview()
 
   if (pageState.kind !== 'ready') return <ReviewEmptyState state={pageState} />
   if (!derived) return null
@@ -13,14 +13,13 @@ export function ReviewPage() {
   return (
     <div className="space-y-4">
       <ReviewOverview session={session} counts={derived.counts} />
-      {/* Keyed by analysis, so tab, filter and editor state never carry over to another analysis. */}
+      {/* Keyed by analysis run, so tab, filter and editor state never carry over to another run. */}
       <ReviewWorkspace
-        key={session.analysisId}
+        key={session.analysisSessionId}
         session={session}
-        localDocument={localDocument}
         counts={derived.counts}
         issues={derived.issues}
-        graphBlockers={derived.graphBlockers}
+        evaluateBlockers={derived.evaluateBlockers}
       />
     </div>
   )

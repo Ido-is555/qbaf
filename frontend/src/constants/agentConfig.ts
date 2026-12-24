@@ -1,16 +1,6 @@
-import {
-  Ban,
-  CircleCheck,
-  CircleQuestionMark,
-  CircleX,
-  Clock,
-  Info,
-  LoaderCircle,
-  Play,
-  type LucideIcon,
-} from 'lucide-react'
+import { CircleCheck, CircleX, Clock, LoaderCircle, OctagonX, Send, type LucideIcon } from 'lucide-react'
+import type { AnalysisRequestState, SessionEventType } from '../types/analysisSession'
 import type { StatusTone } from './statusTones'
-import type { ActivityEventType, AgentStatus, AnalysisRunStatus } from '../types/execution'
 
 interface StatusDisplay {
   label: string
@@ -19,40 +9,25 @@ interface StatusDisplay {
   spinning?: boolean
 }
 
-/** Provisional UI statuses: pending gray, running blue, completed green, failed red, blocked amber. */
-export const AGENT_STATUS_DISPLAY: Record<AgentStatus, StatusDisplay> = {
-  pending: { label: 'ממתין', icon: Clock, tone: 'neutral' },
-  running: { label: 'בביצוע', icon: LoaderCircle, tone: 'info', spinning: true },
-  completed: { label: 'הושלם', icon: CircleCheck, tone: 'success' },
+/** The analysis request's state. The backend reports nothing in between, so there are no stages. */
+export const SESSION_STATUS_DISPLAY: Record<AnalysisRequestState['status'], StatusDisplay> = {
+  submitting: { label: 'בניתוח', icon: LoaderCircle, tone: 'info', spinning: true },
+  succeeded: { label: 'הושלם', icon: CircleCheck, tone: 'success' },
   failed: { label: 'נכשל', icon: CircleX, tone: 'danger' },
-  blocked: { label: 'חסום', icon: Ban, tone: 'warning' },
-  unknown: { label: 'סטטוס לא מוכר', icon: CircleQuestionMark, tone: 'neutral' },
+  cancelled: { label: 'בוטל', icon: OctagonX, tone: 'neutral' },
 }
 
-export const ANALYSIS_STATUS_DISPLAY: Record<AnalysisRunStatus, StatusDisplay> = {
-  queued: { label: 'בתור', icon: Clock, tone: 'neutral' },
-  running: { label: 'בביצוע', icon: LoaderCircle, tone: 'info', spinning: true },
-  completed: { label: 'הושלם', icon: CircleCheck, tone: 'success' },
-  failed: { label: 'נכשל', icon: CircleX, tone: 'danger' },
-  unknown: { label: 'סטטוס לא מוכר', icon: CircleQuestionMark, tone: 'neutral' },
+/** Shown when a document is selected locally but has not been sent. */
+export const NOT_STARTED_STATUS_DISPLAY: StatusDisplay = { label: 'טרם התחיל', icon: Clock, tone: 'neutral' }
+
+/** Events this browser recorded itself: sending, receiving, failing, cancelling. */
+export const SESSION_EVENT_DISPLAY: Record<SessionEventType, { label: string; icon: LucideIcon; tone: StatusTone }> = {
+  'request-sent': { label: 'המסמך נשלח לניתוח', icon: Send, tone: 'info' },
+  'response-received': { label: 'התקבלה תשובה תקינה מהשרת', icon: CircleCheck, tone: 'success' },
+  'request-failed': { label: 'הבקשה נכשלה', icon: CircleX, tone: 'danger' },
+  'request-cancelled': { label: 'הבקשה בוטלה', icon: OctagonX, tone: 'neutral' },
 }
 
-/** Shown when a document is selected locally but no analysis has been accepted by the backend. */
-export const NOT_STARTED_STATUS_DISPLAY: StatusDisplay = {
-  label: 'טרם התחיל',
-  icon: Clock,
-  tone: 'neutral',
-}
-
-export const ACTIVITY_EVENT_DISPLAY: Record<ActivityEventType, { label: string; icon: LucideIcon; tone: StatusTone }> = {
-  'agent-started': { label: 'הסוכן התחיל לפעול', icon: Play, tone: 'info' },
-  'agent-completed': { label: 'הסוכן סיים בהצלחה', icon: CircleCheck, tone: 'success' },
-  'agent-failed': { label: 'הסוכן נכשל', icon: CircleX, tone: 'danger' },
-  'analysis-status-changed': { label: 'סטטוס הניתוח השתנה', icon: Info, tone: 'neutral' },
-}
-
-/** Why "continue to review" is unavailable; keyed by ReviewReadiness reason. */
-export const REVIEW_BLOCKER_MESSAGES: Record<'not-completed' | 'results-unconfirmed', string> = {
-  'not-completed': 'יתאפשר לאחר שהניתוח יושלם ותוצאותיו יהיו זמינות לסקירה.',
-  'results-unconfirmed': 'הניתוח הושלם, אך תוצאות החילוץ לסקירה טרם התקבלו מהשרת.',
-}
+/** Explains why there is no per-agent view. */
+export const SYNCHRONOUS_API_NOTE =
+  'שרת הניתוח מעבד את המסמך בבקשה אחת ואינו מדווח על שלבים, על סוכנים או על אחוזי התקדמות. ניתוח באמצעות מודל שפה עשוי להימשך כמה עשרות שניות.'

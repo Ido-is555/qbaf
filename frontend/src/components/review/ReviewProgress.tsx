@@ -12,7 +12,7 @@ interface ReviewProgressProps {
 const numberFormat = new Intl.NumberFormat('he-IL')
 const percentFormat = new Intl.NumberFormat('he-IL', { style: 'percent', maximumFractionDigits: 0 })
 
-/** Progress derived from the records: reviewed = approved + rejected. No percentage when empty. */
+/** Progress over claims and relations: reviewed = approved + rejected. No percentage when empty. */
 export function ReviewProgress({ counts }: ReviewProgressProps) {
   const progress = getReviewProgress(counts)
   const reviewed = counts.approved + counts.rejected
@@ -38,7 +38,9 @@ export function ReviewProgress({ counts }: ReviewProgressProps) {
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted">
-                {numberFormat.format(reviewed)} מתוך {numberFormat.format(counts.total)} פריטים נסקרו
+                {numberFormat.format(reviewed)} מתוך {numberFormat.format(counts.total)} טענות וקשרים נסקרו
+                {counts.detachedRelations > 0 &&
+                  ` · ${numberFormat.format(counts.detachedRelations)} קשרים יוסרו עם טענות שנדחו ונספרים כנדחים`}
               </p>
             </>
           )}

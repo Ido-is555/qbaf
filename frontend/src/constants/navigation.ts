@@ -43,7 +43,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "מרכז האייג'נטים",
         path: ROUTES.agents,
         icon: Bot,
-        description: 'מעקב אחר סוכני ה-AI המשתתפים בניתוח התיק.',
+        description: 'מצב הניתוח האוטומטי של התיק ותוצאות החילוץ.',
       },
       {
         id: 'review',

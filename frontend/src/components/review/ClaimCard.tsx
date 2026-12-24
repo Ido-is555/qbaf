@@ -1,27 +1,28 @@
 import { useReviewStore } from '../../stores/reviewStore'
-import type { ReviewedClaim } from '../../types/review'
-import type { ClaimDependents as Dependents } from '../../utils/reviewSelectors'
+import type { ReviewEdge, ReviewNode } from '../../types/review'
 import { ClaimDependents } from './ClaimDependents'
 import { ClaimEditor } from './ClaimEditor'
-import { ItemId, OriginBadges, PartyBadge, ReviewStatusBadge } from './ReviewBadges'
+import { ItemId, OriginBadges, ReviewStatusBadge, RootBadge, SideBadge } from './ReviewBadges'
 import { ReviewItemActions } from './ReviewItemActions'
 import { ReviewItemShell } from './ReviewItemShell'
+import type { QuoteInfo } from './reviewListTypes'
 import { SourceQuote } from './SourceQuote'
 
 interface ClaimCardProps {
-  claim: ReviewedClaim
+  claim: ReviewNode
+  isRoot: boolean
+  /** speaker_he as extracted, when present. */
+  speaker?: string
   modified: boolean
-  dependents: Dependents
+  relations: ReviewEdge[]
+  quote: QuoteInfo
   isEditing: boolean
   onEdit: () => void
   onCloseEditor: () => void
   onRemove: () => void
-  onLocate?: () => void
 }
 
-const scoreFormat = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 3 })
-
-export function ClaimCard({ claim, modified, dependents, isEditing, onEdit, onCloseEditor, onRemove, onLocate }: ClaimCardProps) {
+export function ClaimCard({ claim, isRoot, speaker, modified, relations, quote, isEditing, onEdit, onCloseEditor, onRemove }: ClaimCardProps) {
   const updateItem = useReviewStore((state) => state.updateItem)
   const setReviewStatus = useReviewStore((state) => state.setReviewStatus)
   const label = `טענה ${claim.id}`
@@ -29,7 +30,7 @@ export function ClaimCard({ claim, modified, dependents, isEditing, onEdit, onCl
   if (isEditing) {
     return (
       <ClaimEditor
-        initial={{ text: claim.text, party: claim.party }}
+        initial={{ claim_he: claim.claim_he, side: claim.side, quote_he: claim.quote_he }}
         wasApproved={claim.reviewStatus === 'approved'}
         onSave={(fields) => {
           updateItem('claim', claim.id, fields)
@@ -42,14 +43,16 @@ export function ClaimCard({ claim, modified, dependents, isEditing, onEdit, onCl
 
   return (
     <ReviewItemShell
-      entityType="claim"
+      tab="claim"
       id={claim.id}
       status={claim.reviewStatus}
-      label={label}
+      label={isRoot ? `${label}, הטענה המרכזית` : label}
+      isRoot={isRoot}
       badges={
         <>
           <ItemId id={claim.id} />
-          <PartyBadge party={claim.party} />
+          {isRoot && <RootBadge />}
+          <SideBadge side={claim.side} />
           <OriginBadges origin={claim.origin} modified={modified} />
         </>
       }
@@ -62,21 +65,17 @@ export function ClaimCard({ claim, modified, dependents, isEditing, onEdit, onCl
           onStatusChange={(status) => setReviewStatus('claim', claim.id, status)}
           onEdit={onEdit}
           onRemove={onRemove}
+          rejectUnavailable={isRoot ? 'הטענה המרכזית אינה ניתנת לדחייה.' : undefined}
         />
       }
     >
       <p dir="auto" className="text-sm leading-6 break-words">
-        {claim.text || <span className="text-danger">ללא נוסח</span>}
+        {claim.claim_he || <span className="text-danger">ללא נוסח</span>}
       </p>
-      {claim.origin === 'extracted' && <SourceQuote source={claim.source} onLocate={onLocate} />}
-      {claim.baseScore !== undefined && (
-        // Shown only when supplied; it is the backend's initial weight, not a computed QBAF strength.
-        <p className="mt-1.5 text-xs text-muted">
-          ציון בסיס (כפי שסופק): <bdi dir="ltr">{scoreFormat.format(claim.baseScore)}</bdi>
-        </p>
-      )}
+      {speaker && <p className="mt-0.5 text-xs text-muted">דובר לפי החילוץ: {speaker}</p>}
+      <SourceQuote quote={claim.quote_he} info={quote} />
       {claim.reviewStatus === 'rejected' && (
-        <ClaimDependents dependents={dependents} intro="הטענה נדחתה. הפריטים הבאים מפנים אליה ודורשים בדיקה:" />
+        <ClaimDependents relations={relations} intro="הטענה נדחתה ותוסר מהחישוב. גם הקשרים שלה יוסרו:" />
       )}
     </ReviewItemShell>
   )

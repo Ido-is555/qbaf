@@ -1,24 +1,24 @@
 import { useCallback, useState } from 'react'
-import type { ReviewEntityType } from '../types/review'
+import type { ReviewTab } from '../types/review'
 import { EMPTY_FILTERS, type ItemFilters } from '../utils/reviewSelectors'
 
-type FiltersByType = Record<ReviewEntityType, ItemFilters>
+type FiltersByTab = Record<ReviewTab, ItemFilters>
 
-const INITIAL: FiltersByType = { claim: EMPTY_FILTERS, evidence: EMPTY_FILTERS, relation: EMPTY_FILTERS }
+const INITIAL: FiltersByTab = { claim: EMPTY_FILTERS, evidence: EMPTY_FILTERS, relation: EMPTY_FILTERS }
 
 /** Search and filter state for each review tab, kept while switching tabs. */
 export function useReviewFilters() {
-  const [filters, setFilters] = useState<FiltersByType>(INITIAL)
+  const [filters, setFilters] = useState<FiltersByTab>(INITIAL)
 
   const updateFilters = useCallback(
-    (entityType: ReviewEntityType, patch: Partial<ItemFilters>) =>
-      setFilters((current) => ({ ...current, [entityType]: { ...current[entityType], ...patch } })),
+    (tab: ReviewTab, patch: Partial<ItemFilters>) =>
+      setFilters((current) => ({ ...current, [tab]: { ...current[tab], ...patch } })),
     [],
   )
 
   const resetFilters = useCallback(
-    (entityType: ReviewEntityType, patch: Partial<ItemFilters> = {}) =>
-      setFilters((current) => ({ ...current, [entityType]: { ...EMPTY_FILTERS, ...patch } })),
+    (tab: ReviewTab, patch: Partial<ItemFilters> = {}) =>
+      setFilters((current) => ({ ...current, [tab]: { ...EMPTY_FILTERS, ...patch } })),
     [],
   )
 

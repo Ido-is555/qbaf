@@ -1,37 +1,39 @@
-import { ShieldQuestion } from 'lucide-react'
+import { PencilLine } from 'lucide-react'
+import { REVIEW_STATUS_DISPLAY } from '../../constants/reviewConfig'
 import { useReviewStore } from '../../stores/reviewStore'
-import type { ReviewedClaim, ReviewedEvidence } from '../../types/review'
-import { EvidenceEditor } from './EvidenceEditor'
-import { ItemId, OriginBadges, PartyBadge, ReviewStatusBadge } from './ReviewBadges'
-import { ReviewItemActions } from './ReviewItemActions'
+import type { ReviewNode } from '../../types/review'
+import { Button } from '../common/Button'
+import { ItemId, RootBadge, SideBadge } from './ReviewBadges'
 import { ReviewItemShell } from './ReviewItemShell'
+import type { QuoteInfo } from './reviewListTypes'
+import { QuoteEditor } from './QuoteEditor'
 import { SourceQuote } from './SourceQuote'
 
 interface EvidenceCardProps {
-  evidence: ReviewedEvidence
-  claims: ReviewedClaim[]
-  modified: boolean
+  /** The claim whose nested evidence this is. */
+  claim: ReviewNode
+  isRoot: boolean
+  quote: QuoteInfo
   isEditing: boolean
   onEdit: () => void
   onCloseEditor: () => void
-  onRemove: () => void
-  onLocate?: () => void
 }
 
-export function EvidenceCard({ evidence, claims, modified, isEditing, onEdit, onCloseEditor, onRemove, onLocate }: EvidenceCardProps) {
+/**
+ * The evidence of one claim (its quote). It has no review status of its own: approving or rejecting
+ * is done on the claim, and editing the quote is an edit of the claim.
+ */
+export function EvidenceCard({ claim, isRoot, quote, isEditing, onEdit, onCloseEditor }: EvidenceCardProps) {
   const updateItem = useReviewStore((state) => state.updateItem)
-  const setReviewStatus = useReviewStore((state) => state.setReviewStatus)
-  const label = `ראייה ${evidence.id}`
-  const claimById = new Map(claims.map((claim) => [claim.id, claim]))
 
   if (isEditing) {
     return (
-      <EvidenceEditor
-        initial={{ description: evidence.description, party: evidence.party, claimIds: evidence.claimIds }}
-        wasApproved={evidence.reviewStatus === 'approved'}
-        claims={claims}
-        onSave={(fields) => {
-          updateItem('evidence', evidence.id, fields)
+      <QuoteEditor
+        initial={claim.quote_he}
+        claimText={claim.claim_he}
+        wasApproved={claim.reviewStatus === 'approved'}
+        onSave={(quote_he) => {
+          updateItem('claim', claim.id, { claim_he: claim.claim_he, side: claim.side, quote_he })
           onCloseEditor()
         }}
         onCancel={onCloseEditor}
@@ -41,65 +43,29 @@ export function EvidenceCard({ evidence, claims, modified, isEditing, onEdit, on
 
   return (
     <ReviewItemShell
-      entityType="evidence"
-      id={evidence.id}
-      status={evidence.reviewStatus}
-      label={label}
+      tab="evidence"
+      id={claim.id}
+      status={claim.reviewStatus}
+      label={`הראייה של טענה ${claim.id}`}
       badges={
         <>
-          <ItemId id={evidence.id} />
-          <PartyBadge party={evidence.party} />
-          <OriginBadges origin={evidence.origin} modified={modified} />
+          <ItemId id={claim.id} />
+          {isRoot && <RootBadge />}
+          <SideBadge side={claim.side} />
         </>
       }
-      aside={<ReviewStatusBadge status={evidence.reviewStatus} />}
+      aside={<span className="text-xs text-muted">טענה: {REVIEW_STATUS_DISPLAY[claim.reviewStatus].label}</span>}
       actions={
-        <ReviewItemActions
-          status={evidence.reviewStatus}
-          origin={evidence.origin}
-          itemLabel={label}
-          onStatusChange={(status) => setReviewStatus('evidence', evidence.id, status)}
-          onEdit={onEdit}
-          onRemove={onRemove}
-        />
+        <Button size="sm" variant="ghost" icon={PencilLine} onClick={onEdit} aria-label={`עריכת הציטוט של טענה ${claim.id}`}>
+          עריכת הציטוט
+        </Button>
       }
     >
-      <p dir="auto" className="text-sm leading-6 break-words">
-        {evidence.description || <span className="text-danger">ללא תיאור</span>}
+      <p dir="auto" className="line-clamp-2 text-xs leading-5 break-words text-muted">
+        <span className="font-medium text-text">הטענה: </span>
+        {claim.claim_he}
       </p>
-      {evidence.origin === 'extracted' && <SourceQuote source={evidence.source} onLocate={onLocate} />}
-
-      <div className="mt-2 text-xs">
-        <span className="text-muted">טענות משויכות: </span>
-        {evidence.claimIds.length === 0 ? (
-          <span className="text-warning">אין</span>
-        ) : (
-          <ul className="mt-1 space-y-0.5">
-            {evidence.claimIds.map((claimId, index) => {
-              const claim = claimById.get(claimId)
-              return (
-                <li key={`${claimId}-${index}`} className="flex min-w-0 items-baseline gap-1.5">
-                  <ItemId id={claimId} />
-                  {claim ? (
-                    <span dir="auto" className="truncate text-text">
-                      {claim.text}
-                      {claim.reviewStatus === 'rejected' && <span className="text-danger"> (נדחתה)</span>}
-                    </span>
-                  ) : (
-                    <span className="text-danger">טענה שאינה קיימת בניתוח זה</span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-
-      {/* Approving an extraction is not verification: checking the evidence is a separate stage. */}
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-        <ShieldQuestion className="size-3.5 shrink-0" aria-hidden="true" />
-        אימות הראייה: טרם בוצע. אישור החילוץ אינו מאמת את תוכן הראייה.
-      </p>
+      <SourceQuote quote={claim.quote_he} info={quote} showDisclaimer />
     </ReviewItemShell>
   )
 }

@@ -1,84 +1,160 @@
-# Analysis API integration: open questions and proposals
+# Analysis API integration
 
-Status: **draft for team discussion.** Nothing in this document is an agreed API contract.
+How the frontend talks to the analysis backend. Source of truth: `poc/backend/CONTRACT.md`, the
+examples in `poc/backend/examples/` and the implementation (`main.py`, `qbaf_analysis.py`,
+`llm_extractor.py`) on `feature/qbaf-engine`. Where the contract and the code differ, the frontend
+follows the code and the difference is listed under [Discrepancies](#discrepancies-and-open-questions).
 
-The New Analysis page (`/analysis/new`) lets a user select and validate a document, but it does not
-start an analysis yet. Starting one depends on a backend contract that has not been agreed. This
-document lists what the frontend needs from that contract.
+## Configuration
 
-## Current state (confirmed)
+- `VITE_API_BASE_URL` (see [`.env.example`](../.env.example)); for example `http://localhost:8000`.
+  - Put local values in `.env.local`, which git ignores.
+  - The value is compiled into the browser bundle, so it must never be a secret.
+- During `npm run dev` the base URL defaults to `http://localhost:8000`.
+- A production build has no default. Without the variable, starting an analysis is disabled and the
+  page says why.
 
-These describe the frontend as it is implemented today.
+## Endpoints used
 
-- Integration boundary: [`src/services/analysisService.ts`](../src/services/analysisService.ts).
-  - `ANALYSIS_BACKEND_AVAILABLE` is `false`, so the "התחלת ניתוח" button is always disabled and the
-    page explains why.
-  - `startAnalysis(submission)` makes no network call; it throws `AnalysisBackendUnavailableError`.
-- What the frontend has to submit (`AnalysisSubmission` in `src/types/analysis.ts`): the original
-  `File` and its detected format (`pdf`, `txt` or `json`). This is the client's input, not a request
-  schema.
-- Supported formats: PDF (`.pdf`), plain text (`.txt`, UTF-8) and JSON (`.json`).
-- Client-side checks (they catch mistakes early; they do not guarantee integrity or safety):
-  - extension, and the browser-reported MIME type when it is specific;
-  - empty files;
-  - PDF: the `%PDF-` header within the first 1024 bytes;
-  - TXT: valid UTF-8, not empty, no NUL bytes;
-  - JSON: valid UTF-8 and parsable syntax. No schema is assumed.
-- A **provisional** client-side size limit of 25 MB (`PROVISIONAL_MAX_FILE_SIZE_BYTES` in
-  `src/constants/documentConfig.ts`). It exists only to keep in-browser reading responsive and is
-  not a server limit.
-- Documents are kept in memory only. They are not written to `localStorage` and are gone after a
-  page reload.
-- Selecting from a case dataset is shown as unavailable; there is no dataset API yet.
+| Endpoint | When | Request | Response |
+|---|---|---|---|
+| `POST /api/analyze` | "התחלת ניתוח" | `{filename, text}` | `{qbaf, summary}` |
+| `POST /api/evaluate` | "אישור וחישוב מחדש" on the Review page | `{qbaf, source_text, removed_ids}` | `{qbaf, summary}` |
 
-## Questions to agree on
+- `/api/upload` and `/api/health` are not used.
+- `weights` is never sent to `/api/evaluate`, so the backend default (`uniform`) applies.
 
-1. **Endpoint and transport.** Which URL and method starts an analysis? Should the frontend send a
-   file (for example `multipart/form-data`), or text the client has already extracted? Is there a
-   separate upload step that returns a document ID?
-2. **Request fields.** Which fields are required besides the file (format, original file name,
-   language, options)? Who decides the format: the server, from the content, or the client?
-3. **Limits.** What is the server's maximum file size, and are there page or character limits?
-   The client's provisional 25 MB limit should be replaced with that value.
-4. **Server-side validation.** Which checks does the server run, and what error format does it
-   return, so the UI can show Hebrew messages for each case?
-5. **JSON input.** Is there an agreed schema for JSON judgments? Until there is, the client only
-   checks syntax.
-6. **Text encoding.** Is UTF-8 the only accepted encoding for `.txt`? Hebrew files saved as
-   Windows-1255 are currently rejected on the client.
-7. **Response and progress.** Is an analysis synchronous or a long-running job? If it is a job:
-   what identifies it, how is progress reported (polling, Server-Sent Events, WebSocket), and how is
-   it cancelled? The Agent Center's detailed needs (agent definitions, statuses, events, progress
-   semantics) are listed in [agent-execution-integration.md](./agent-execution-integration.md).
-8. **Results.** Which response describes the extracted claims, evidence, relations and QBAF
-   strengths that the Agents, Review, Graph, Evidence and Summary pages will display?
-9. **Errors and retries.** Which HTTP statuses and error codes exist, which are worth retrying, and
-   what are the timeouts?
-10. **Authentication, privacy and retention.** Is authentication required? How long does the server
-    keep uploaded judgments and results, and can a user delete them?
-11. **Dataset.** Which API lists and fetches judgments from the case dataset, and with which
-    metadata?
-12. **Environment configuration.** How does the frontend learn the API base URL in each environment
-    (for example a Vite environment variable)?
+## Code map
 
-## Proposals (not agreed)
+| Concern | File |
+|---|---|
+| Base URL and the backend limits checked early | `src/constants/apiConfig.ts` |
+| HTTP, and turning errors into Hebrew messages | `src/services/apiClient.ts` |
+| The two endpoints; validated responses | `src/services/qbafApi.ts` |
+| Contract types (snake_case, as on the wire) | `src/types/qbaf.ts` |
+| Response validation at the boundary | `src/utils/qbafParse.ts` |
+| Analysis run: request state, abort, retry, stale guard | `src/stores/analysisSessionStore.ts` |
+| Review draft and evaluation | `src/stores/reviewStore.ts`, `src/utils/evaluateRequest.ts` |
+| Read models for the Graph, Evidence and Summary pages | `src/utils/evaluatedSelectors.ts`, `src/hooks/useEvaluatedAnalysis.ts` |
 
-These are suggestions to start the discussion only.
+## Starting an analysis (New Analysis page)
 
-- Upload the original file as `multipart/form-data` instead of sending text extracted in the
-  browser, so the server works from the authoritative bytes and remains the final validator.
-- Treat an analysis as an asynchronous job: the start call returns a job identifier, and the Agents
-  page follows its progress. Only then should the UI navigate to that page.
-- Return errors in one consistent shape with a stable machine-readable code, so the frontend can map
-  each code to a Hebrew message in one place.
-- Read the API base URL from a Vite environment variable rather than hard-coding it.
+Only **TXT** is sent to the live analysis.
+- PDF and JSON files can still be selected and previewed.
+- The page explains that they are not sent, and they are never converted to text.
+- Dataset selection stays disabled until a dataset format and access method are agreed.
 
-## What changes in the frontend once the contract is agreed
+"התחלת ניתוח" is enabled only when all of these hold:
+- a valid UTF-8 `.txt` file is selected;
+- its text has at least 30 non-blank characters (`main.analyze_text` returns 400 below that);
+- an API base URL is configured;
+- no analysis request is already in flight.
 
-- Implement `startAnalysis()` in `src/services/analysisService.ts` and set
-  `ANALYSIS_BACKEND_AVAILABLE` to `true`.
-- Replace `PROVISIONAL_MAX_FILE_SIZE_BYTES` with the server limit.
-- Add response and job types under `src/types/`, and map server error codes to messages in
-  `src/constants/`.
-- Components such as `AnalysisActions` already go through the service and the readiness check, so
-  they should need few or no changes.
+What is sent and kept:
+- `text` is the decoded file content, exactly as previewed.
+  - A leading BOM is removed by the decoder; nothing else is changed.
+- The same string is kept with the run (`AnalysisSession.sourceText`).
+  - The Review page displays it.
+  - Quote offsets are resolved against it.
+  - It is sent back as `source_text` to `/api/evaluate`.
+- If the text is longer than 35,000 characters, a warning says that the extractor reads only the
+  beginning (`llm_extractor.py` truncates the text).
+
+## Request lifecycle
+
+The analysis run lives in `analysisSessionStore`.
+- **Local identifier.** Each run gets a local id (`crypto.randomUUID`). It is shown as "מזהה הפעלה
+  (מקומי)" and is never presented as a server id: the backend issues none.
+- **One request at a time.** `startAnalysis` refuses while a request is in flight, so a double click
+  sends once. The button is also disabled.
+- **Cancel.** "ביטול הבקשה" aborts the `fetch`.
+- **Retry.** Resends the same text, with a new attempt number.
+- **Stale responses are discarded.** A response is applied only if its run and attempt are still
+  the ones awaited.
+- **Replacing a run.** Starting a new analysis aborts the old request and clears the old review. If
+  the review has changes, the user confirms first.
+
+Responses are validated before use (`qbafParse.ts`).
+
+These reject the response:
+- missing `qbaf` or `summary`;
+- empty `nodes`;
+- duplicate node ids;
+- an edge that points to an unknown node or has an invalid type;
+- a `root_id` that is not a node, or an `is_root` flag that disagrees with it;
+- scores that are not numbers between 0 and 1.
+
+These are mapped to a safe value instead:
+- an unrecognised `side` becomes `unknown`;
+- an unrecognised `quote_status` becomes `not_checked`, and its offsets are dropped.
+
+Extra fields are kept and sent back.
+
+## Errors
+
+Every failure is shown in Hebrew. The draft and the source text are kept, and retry is offered.
+
+| Case | Message shown |
+|---|---|
+| 400, 422 or 500 with `detail` as a string | The backend's `detail`, as written |
+| 422 from FastAPI request validation (`detail` is a list) | "השרת דחה את מבנה הבקשה (422)." The list is under "פרטים טכניים" |
+| 500 without a JSON body (an unhandled exception) | "אירעה שגיאה בשרת הניתוח (500)." |
+| No response (server down, wrong URL, CORS) | "לא ניתן להתחבר לשרת הניתוח…" |
+| Response not in the documented shape | "התשובה מהשרת אינה במבנה המתועד…" The problems are under "פרטים טכניים" |
+| Cancelled | Not an error: the run shows "בוטל", with "שליחה מחדש" |
+
+## Discrepancies and open questions
+
+These were found by comparing `CONTRACT.md`, the examples and the code.
+
+1. **The extractor prompt does not ask for `root_id`, `side` or `strength_level`.**
+   - `CONTRACT.md` says these three fields are required from the extraction.
+   - The prompt in `llm_extractor.py` asks for none of them.
+   - With a live model, the backend therefore guesses the root (an issue `root_guessed`).
+   - It also derives `side` from `speaker_he`.
+2. **The prompt uses criminal-appeal speakers.**
+   - The prompt says "המערער", "המדינה", "בית המשפט המחוזי/העליון".
+   - `_side` does not recognise "המערער" or "המדינה", so those claims become `unknown`.
+   - Court claims become `court`, although `CONTRACT.md` says court claims should not appear.
+   - The sample ruling is a civil case.
+3. **Evidence offsets are Unicode code points (Python indices).** JavaScript uses UTF-16, so they
+   are converted (`codePointRangeToUtf16`). This makes a difference after emoji or other astral
+   characters.
+4. **`text.slice(start, end)` is not always the quote.**
+   - `locate_quotes` matches after removing vowel marks and direction marks, collapsing
+     whitespace and unifying quotation marks and dashes (the backend's own test expects a
+     double-spaced slice).
+   - The frontend highlights only an exact match.
+   - Otherwise it shows "the server found the quote, but the text at its position is not
+     identical", without a highlight.
+   - Question: should the backend also return the matched source substring, or normalise less?
+5. **Error codes beyond the contract.**
+   - `/api/analyze` returns **400** for text under 30 characters, and `/api/upload` returns 400s.
+     The contract lists only 422 and 500.
+   - FastAPI's own request validation also returns **422**, with a list `detail`.
+   - An exception other than `GraphError` in `/api/evaluate` returns a plain-text **500** with no
+     `detail`.
+6. **Not everything is reported.**
+   - The module docstring says "Nothing is dropped silently".
+   - But a second edge with the same source, target and type is dropped without an issue.
+   - The frontend blocks duplicates, so it never sends one.
+7. **`issues` appears twice.** It is in both `qbaf.issues` and `summary.issues`, with the same list.
+   The frontend reads `qbaf.issues`.
+8. **Extractor fields pass through unfiltered.**
+   - `qbaf` passes through every extractor field (`{**raw, ...}`).
+   - For example, the prompt's `outcome.result_he` (the court's decision) would reach the client.
+   - The frontend never displays unknown fields.
+   - Question: should the backend drop `outcome` so the result does not leak into the argument
+     review?
+9. **No real document identifier.**
+   - `document_id` defaults to the file name, and `case_numbers` defaults to `[filename]`.
+   - There is no server-side analysis id, so the frontend keys everything by its local run id.
+10. **`severity: "error"` does not block.**
+    - `edge_from_root`, `court_claim` and `not_converged` are reported as errors, but a result is
+      still returned.
+    - The frontend shows these "server notes" as information. Only its own blocking rules
+      (see `review-integration.md`) prevent evaluation.
+11. **`source_text` is optional in `EvaluateRequest`.** Without it, quote checks are kept from the
+    earlier response. The frontend always sends it.
+12. **Weight levels are provisional.** Weight levels (`STRENGTH_LEVELS`) are marked as provisional
+    in the backend. The frontend does not offer weight modes.

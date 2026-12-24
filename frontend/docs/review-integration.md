@@ -1,162 +1,156 @@
-# Review integration: what the Review workspace needs from the backend
+# Review workspace and `/api/evaluate`
 
-Status: **draft for team discussion.** Nothing in this document is an agreed API contract.
-Related: [analysis-api-integration.md](./analysis-api-integration.md) (starting an analysis),
-[agent-execution-integration.md](./agent-execution-integration.md) (execution updates).
+The Review page (`/analysis/review`) is where a person corrects the extracted graph before the QBAF
+result is used.
+- It works on `qbaf.nodes` and `qbaf.edges` of the `/api/analyze` response.
+- It sends the corrected graph to `POST /api/evaluate`.
+- See `analysis-api-integration.md` for the HTTP layer and the contract discrepancies.
 
-The Review workspace (`/analysis/review`) is where a person checks what the extraction agents
-produced before the QBAF graph is built. They can correct, add, approve and reject claims, evidence
-and support/attack relations, and compare them with the source document. The frontend is
-complete against a provisional model and shows no review data until a real backend supplies it.
+## Data model
 
-## Confirmed (current frontend behaviour)
+- **Original.** The `/api/analyze` response, validated and deep-frozen. It is never edited.
+- **Working copy** (`ReviewSession.items`):
+  - **Claims** (`ReviewNode`): `id`, `claim_he`, `side`, `evidence.quote_he`, plus review metadata.
+  - **Relations** (`ReviewEdge`): `source`, `target`, `type`, plus review metadata.
+  - Review metadata is `reviewStatus` (pending, approved or rejected), `origin` (extracted or manual)
+    and `originalIndex`. It is frontend-only and never sent.
+- **Evidence is nested in each claim**, as in the API. The "ראיות" tab is a view of the claims'
+  quotes; editing a quote edits its claim, and there is no separate evidence approval.
+- **IDs are stable.**
+  - Claim ids never change.
+  - A claim added by the reviewer gets the next free `u1`, `u2`…, since the API requires unique ids.
+  - Relations are keyed locally by the backend's edge id (`source->target`) or, for manual ones,
+    by a local key that is never sent.
+- **The change log** records every action, in order. "נערך" (edited) is worked out by comparing the
+  item with the original.
+- **Storage.** Everything is held in memory only: no `localStorage`, and no server draft (none is
+  documented). A warning is shown before leaving the page with changes.
 
-- **No results are loaded.** `src/services/resultsService.ts` defines the boundary
-  (`fetchExtractionResults`, `saveReviewDraft`, `submitReview`) but makes no network calls;
-  `RESULTS_BACKEND_AVAILABLE` and `REVIEW_PERSISTENCE_AVAILABLE` are `false`. In production the page
-  shows only honest states: no analysis, not started, running, failed, or completed but results not
-  received.
-- **Results availability.** A completed execution does not guarantee reviewable results. Results count
-  as available only once an extraction for that analysis has been received
-  (`useReviewStore.receiveExtraction`). The Agent Center's "continue to review" and the Review page
-  use the same rule.
-- **Scoping.** A review belongs to the backend-issued analysis ID of the tracked analysis. Results
-  for any other analysis are discarded; switching analysis hides the previous review.
-- **The original extraction is immutable.** It is kept deep-frozen. Edits go to a working copy and
-  every user action is recorded as a change (entity, action, values before and after, time).
-  Extracted items are never deleted: they can only be rejected. Only manually added items can be
-  removed, with confirmation, and never while other items refer to them.
-- **Drafts are local.** The draft lives in memory for the open tab: it survives navigation between
-  pages but not a reload. Nothing is written to localStorage. The page says so and never claims a
-  server save; the browser asks for confirmation before leaving while there are changes.
-- **"Continue to graph" is disabled.** It needs no pending items, no validation errors, at least
-  one approved claim, **and** the server's confirmation that graph construction can proceed. The
-  last condition cannot be met until review submission exists, so the action stays disabled.
-- **Source document.** The local file is shown only when its SHA-256 matches a hash supplied for the
-  submitted document; a matching file name is not treated as proof. Otherwise the panel explains why,
-  and the quotes in each item are the reference. Quotes are highlighted only in text documents and
-  only when the location is unambiguous (see "Source references"). PDF passages are never
-  highlighted: the browser's built-in viewer cannot do it.
-- **Safety.** All text is rendered as plain text. Nothing is generated on the client: no claims,
-  quotes, scores, confidence values, strengths or conclusions. Argumentation semantics (DF-QuAD or
-  other) are not implemented in the frontend.
+## Review rules
 
-## Provisional frontend model (not a backend contract)
+- **Root claim** (`root_id`):
+  - It is shown first, with a "טענה מרכזית" badge.
+  - It cannot be rejected or removed.
+  - If it were missing or rejected, evaluation would be blocked (the backend answers 422 for a
+    removed root).
+- **Rejecting a claim:**
+  - Its relations are listed on the card.
+  - They are marked "will be removed with the claim", and their own status is not changed.
+  - Progress counts them as decided.
+- **Removing:** only items the reviewer added can be removed. A claim that relations still refer to
+  cannot be removed.
+- **Editing an approved item** sends it back to pending.
+- **Editing a quote:**
+  - Its old status and position are discarded.
+  - It is shown as "נערך · ייבדק בחישוב מחדש" and is not highlighted.
+  - The backend re-checks it against `source_text`.
+- **Relation editor:** it refuses a self-relation, a duplicate, or a second relation of the other
+  type between the same claims in the same direction. It warns about a relation out of the root.
 
-Defined in `src/types/argumentation.ts` (shared with the future Graph and Evidence pages) and
-`src/types/review.ts`. A future adapter maps the real payload onto it.
+## Validation (`src/utils/reviewValidation.ts`)
 
-| Concept | Frontend model | Notes |
+Aligned with `qbaf_analysis.clean_graph` and `check_structure`.
+- **Errors** block "אישור וחישוב מחדש".
+- **Warnings** do not. The backend computes these cases and reports them itself.
+- **Pending items** are not validation issues. They are a separate review blocker.
+
+| Rule | Severity | Backend behaviour it mirrors |
 |---|---|---|
-| Extraction result | `ExtractionResult` | `analysisId`, optional `revision`, `document`, `claims`, `evidence`, `relations` |
-| Source document identity | `SourceDocumentIdentity` | `id`, `name` (display only), optional `sha256` |
-| Source reference | `SourceReference` | all optional: `quote`, `page`, `paragraph`, `charStart`, `charEnd` |
-| Claim | `Claim` | `id`, `text`, `party`, optional `source`, optional `baseScore` |
-| Evidence | `Evidence` | `id`, `description`, `party`, `claimIds`, optional `source` |
-| Relation | `Relation` | `id`, `sourceClaimId`, `targetClaimId`, `type` (`support` \| `attack`); the source supports or attacks the target |
-| Party | `Party` | `plaintiff`, `defendant`, `third-party`, `shared`, `unknown`; uncertain attribution stays `unknown` |
-| Review metadata | `ReviewMeta` | `origin` (`extracted` \| `manual`), `reviewStatus` (`pending` \| `approved` \| `rejected`) |
-| Change record | `ReviewChange` | `seq`, `entityType`, `entityId`, `action` (`create`, `update`, `approve`, `reject`, `reopen`, `remove`), `before`, `after`, `at` |
-| Submission content | `ReviewSubmission` | `analysisId`, `baseRevision`, `items`, `changes` (client-side content, not a request schema) |
+| Root missing / rejected | error | 422 "אי אפשר למחוק את הטענה המרכזית" / root guessed |
+| Duplicate claim id | error | Keeps the first, drops the rest (`duplicate_node`) |
+| Claim without text | error | (no backend rule; nothing to show) |
+| Relation to a missing claim | error | Dropped (`missing_node`) |
+| Relation type not support/attack | error | Dropped (`bad_edge_type`) |
+| Self-relation | error | Dropped (`self_loop`) |
+| Same pair, same type twice | error | Second silently ignored |
+| Same pair, both types | error | Both dropped (`conflicting_edge`) |
+| Relation out of the root | warning | Kept, reported as error-severity `edge_from_root` |
+| Cycle | warning | Computed approximately; `cycle`, possibly `not_converged` |
+| Claim not connected to the root | warning | `disconnected` |
+| Court / unknown side | warning | `court_claim` / `unknown_side` |
+| Same-side attack, cross-side support | warning | `same_side_attack`, `cross_side_support` |
+| Relation of a rejected claim | warning | Removed with the claim (`removed_ids`) |
+| Quote missing / not found / edited | warning | `quote_missing`, `quote_not_found` / re-checked |
 
-Review rules built on this model:
+The backend's own `qbaf.issues` are shown separately as "הערות השרת", for the latest response. They
+are information only: the backend computes the graph even when it reports `severity: "error"`.
 
-- Every extracted item starts **pending**. Manually added items also start pending.
-- **Modified** is not a stored flag: an extracted item is modified when its editable fields differ
-  from the original. Editing an **approved** item returns it to pending (logged as `reopen`).
-- Editable fields: claim `text` and `party`; evidence `description`, `party` and `claimIds`;
-  relation endpoints and `type`. Source references are never editable. Manual evidence has no quote
-  or source reference.
-- **Approving evidence is not verifying it.** Approval means the extraction is acceptable; checking
-  the quote and the facts is the separate Evidence verification stage.
-- A rejected claim shows the evidence and relations that refer to it. They are never changed or
-  deleted automatically.
+## "אישור וחישוב מחדש" (`POST /api/evaluate`)
 
-### Validation (`src/utils/reviewValidation.ts`)
+It is enabled when:
+- there are no pending items;
+- there are no validation errors;
+- no evaluation is in flight.
 
-Rejected items are excluded from the graph, so most rules look only at the others.
+The body is built by `src/utils/evaluateRequest.ts`:
 
-| Rule | Severity |
-|---|---|
-| Claim text / evidence description required | error |
-| Party must be one of the five values (`unknown` is valid) | error |
-| IDs unique per entity type | error |
-| Evidence refers to a claim that does not exist | error |
-| Evidence associated with a rejected claim | warning |
-| Evidence with no associated claim | warning |
-| Relation type other than support/attack | error |
-| Relation endpoint missing from this analysis | error |
-| Relation (not rejected) with a rejected endpoint | error |
-| Duplicate relation: same source, target and type | error (the editor also refuses to create one) |
-| Same source and target with a different type | warning |
-| Self-relation | warning, pending the graph contract |
-| Relation on a directed cycle | warning, pending the graph contract |
-| Items still pending | error (one summary per type) |
+```json
+{
+  "qbaf": "the received qbaf, every field kept (issues included), with: root_id unchanged; nodes = all claims, each its received fields + edited claim_he / side / evidence.quote_he; edges = relations that are neither rejected nor attached to a rejected claim",
+  "source_text": "the exact analysed text",
+  "removed_ids": ["rejected claim ids, never the root"]
+}
+```
 
-## Information required from the backend team
+- When a quote changed, its `quote_status`, `start` and `end` are removed.
+- A relation whose ends changed is sent without its old `id` (the backend assigns `source->target`).
+- `weights` is not sent.
 
-1. **Extraction result schema.** The payload for one analysis: claims, evidence, relations and the
-   document identity, with field names, types and which fields are optional. Is it delivered as one
-   result, or incrementally per agent?
-2. **Stable IDs.** IDs for claims, evidence and relations that are unique within an analysis and
-   stable across re-extractions and revisions, so review decisions can be matched to items. Are IDs
-   ever reused?
-3. **Party attribution.** The vocabulary (the frontend proposes plaintiff, defendant, third party,
-   shared, unknown) and how the extractor expresses uncertainty. Can evidence belong to no party?
-4. **Source document identity.** An identifier of the submitted document and a SHA-256 of its exact
-   bytes, so the frontend can show the local file only when it is provably the same. Alternatively,
-   an endpoint that serves the stored document.
-5. **Source references.** For each claim and evidence item: the exact quote (verbatim, never
-   paraphrased), page and/or paragraph, and character offsets. What text do offsets index into (the
-   original file, or text extracted from a PDF), in which unit (UTF-16 code units, code points,
-   bytes), and is the end exclusive? How are paragraphs numbered?
-6. **Base score ownership.** Does the extraction supply a base score per claim (range, meaning), or
-   does the backend assign it later? Can the reviewer change it? Base scores are shown only when
-   supplied and are kept apart from computed QBAF strengths, which the frontend never calculates.
-7. **Evidence association rules.** Can evidence support several claims? Can it exist without a
-   claim? Can it be associated with a relation rather than a claim?
-8. **Graph structure constraints.** Are self-relations allowed? Cycles? Several relations between
-   the same pair (for example support and attack)? Must the approved graph be connected? Until this
-   is agreed the frontend flags self-relations, cycles and conflicting pairs as warnings, without
-   assuming they are invalid.
-9. **Review status and approval rules.** Must every item be reviewed before the graph is built, or
-   may pending items be excluded? Is at least one approved claim required? Can a reviewer approve
-   evidence attached only to rejected claims?
-10. **Draft persistence.** Can review drafts be saved on the server and resumed after a reload or on
-    another device? Can several people review the same analysis, and if so how are edits locked or
-    merged? How long are drafts kept, given that they contain legal content?
-11. **Review submission.** What is submitted: the full reviewed items, the change log, or both? The
-    frontend can provide both (`ReviewSubmission`). What does the response contain?
-12. **Result versioning and conflicts.** Do extraction results carry a revision? Can they change
-    after review has started (re-extraction)? How are conflicts reported when a submission is based
-    on an older revision? The frontend keeps a newer result aside while the draft has changes, and
-    replaces the draft only when the user confirms.
-13. **Graph readiness confirmation.** How the server confirms that graph construction can proceed
-    for exactly the submitted review (for example a status in the submission response, with the
-    revision it applies to). Any later edit clears a previous confirmation.
-14. **Errors.** The structure of load, save and submit errors, which parts are safe to show, and
-    stable codes for Hebrew messages.
+Outcomes:
+- **Success.** The response is validated and frozen, and stored as `evaluated` together with the
+  draft revision it was computed from.
+- **Failure.** The message is shown, edits are kept, and the button becomes "ניסיון חוזר".
+- **Stale answers.** An answer for an earlier request, or for a replaced review, is discarded.
 
-## Proposals (not agreed)
+## Initial versus recalculated scores
 
-- Document identity: `{ id, name, sha256 }` with `sha256` as lowercase hex of the submitted bytes.
-- Source reference offsets: UTF-16 code units into the exact text the frontend can display (the
-  plain-text file, or text extracted from the PDF by the backend and served with the result),
-  `charEnd` exclusive. The frontend already accepts an offset only when it selects exactly the quote.
-- Versioning: a monotonically increasing integer `revision` on every extraction result; submissions
-  carry `baseRevision`, and the server answers a stale base with a conflict.
-- Submission response: `{ accepted, revision, graphReady }`, where `graphReady` refers to that
-  revision.
+- The `/api/analyze` response already contains `base_score`, `final_score` and `summary`, computed on
+  the unreviewed extraction. They are not shown on the Review page or in the Agent Center.
+- After a successful evaluation, the Review page shows:
+  - the root strength, with "זו אינה הסתברות לזכייה בתיק";
+  - the leaning (`leaning_he`) and the counts.
+- **The evaluated result is current only while the draft is unchanged.** Any later change hides it,
+  says that recalculation is needed, and disables "המשך למפת הטיעונים".
 
-## Frontend changes once the contract is agreed
+## Source document and highlighting
 
-- Implement `fetchExtractionResults()` with an adapter onto `ExtractionResult` (keeping only
-  user-safe text), set `RESULTS_BACKEND_AVAILABLE` to `true`. `useReview` already calls it when the
-  tracked analysis completes and hands the result to `receiveExtraction()`.
-- Implement `saveReviewDraft()` and `submitReview()`, set `REVIEW_PERSISTENCE_AVAILABLE` to `true`,
-  enable the "שמירה בשרת" action, and call `useReviewStore.getState().confirmGraphReadiness()` when
-  the server confirms readiness.
-- Adjust the self-relation, cycle and pending-item rules in `src/utils/reviewValidation.ts` to the
-  agreed graph contract.
-- If the backend serves the stored document or its extracted text, show it in the source panel
-  instead of relying on the local file.
+- **The document panel** shows the exact text sent to `/api/analyze`, kept in memory with the run.
+  - It does not show a file re-read from disk, so no SHA-256 is needed.
+  - It is rendered as text, never HTML.
+- **"הצגה במסמך" appears only when all of these hold:**
+  - the quote status is `found`;
+  - the code-point offsets, converted to UTF-16, select text that is **identical** to `quote_he`;
+  - that text lies within the displayed part (the first 100,000 characters).
+- **Otherwise:**
+  - a found quote whose text at that position differs gets a warning and no highlight;
+  - a not-found, missing or unchecked quote gets its status label.
+- **No page or paragraph numbers** are shown: the API has none.
+- **Quote status labels:** "הציטוט אותר במסמך", "הציטוט לא אותר במסמך", "לא סופק ציטוט",
+  "הציטוט לא נבדק", "נערך · ייבדק בחישוב מחדש".
+- **On the evidence tab**, each quote says: "איתור הציטוט במסמך מעיד רק שהמילים מופיעות בו, ואינו
+  מוכיח שהטענה נכונה."
+
+## For the Graph, Evidence and Summary pages
+
+- `useEvaluatedAnalysis()` (`src/hooks/useEvaluatedAnalysis.ts`) returns the following, or `null`
+  until the current draft has been evaluated:
+  - `qbaf`, `summary`, `sourceText` and `filename`;
+  - `graph` (`getGraphModel`: nodes with `isRoot`, `side`, `baseScore`, `finalScore`, `evidence`
+    and `unclearReasons`, plus edges and `rootId`).
+- All scores are the backend's; the frontend implements no argumentation semantics.
+- `summary.root_strength` is an argumentation strength, never a probability of winning.
+
+## Questions for the backend team
+
+1. **Exact quote matches.** Return the exact matched substring (or offsets of the unnormalised
+   match), so normalised matches can be highlighted safely.
+2. **Extractor output.** Update the extractor prompt to produce `root_id`, `side`
+   (plaintiff/defendant) and `strength_level`, as `CONTRACT.md` requires. Also map "המערער" and
+   "המדינה" in `_side`, or decide that those speakers are out of scope.
+3. **Duplicate edges.** Report a dropped duplicate edge as an issue, as other drops are.
+4. **Error format.** Return a JSON `{detail}` for every error, including unexpected exceptions in
+   `/api/evaluate`. Document 400 and the FastAPI validation 422.
+5. **`outcome` field.** Should `outcome` (the court's decision) be removed from `qbaf`?
+6. **Persistence.** Is server-side persistence of reviews planned? Nothing is saved now.
+7. **Weights.** Are weight modes (`levels`, `given`) meant to be user-facing? If so, the frontend
+   needs the agreed `STRENGTH_LEVELS`.

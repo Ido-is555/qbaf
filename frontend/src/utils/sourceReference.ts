@@ -1,38 +1,49 @@
-import type { SourceReference } from '../types/argumentation'
-
+/** A range in a JavaScript string: UTF-16 code units, start inclusive, end exclusive. */
 export interface TextRange {
   start: number
   end: number
 }
 
 /**
- * Locates a quote in the document text, only when that is reliable:
- *   - the supplied offsets select exactly the quoted text, or
- *   - the quote occurs exactly once in the text.
- * Anything else (no quote, offsets that disagree with it, several occurrences) returns null, and
- * the UI shows the quote without highlighting. Offsets without a quote are not trusted on their own.
+ * Converts code-point offsets (Python string indices, as the backend returns in evidence.start/end)
+ * to UTF-16 offsets for String.prototype.slice. They differ only after a character outside the Basic
+ * Multilingual Plane (emoji, some symbols), which takes two UTF-16 units but one code point.
+ * Returns null when an offset lies beyond the text.
  */
-export function resolveQuoteRange(text: string, source: SourceReference | undefined): TextRange | null {
-  const quote = source?.quote
-  if (!quote) return null
+export function codePointRangeToUtf16(text: string, start: number, end: number): TextRange | null {
+  if (!/[\uD800-\uDFFF]/.test(text)) return end <= text.length ? { start, end } : null
 
-  const { charStart: start, charEnd: end } = source
-  if (Number.isInteger(start) && Number.isInteger(end) && text.slice(start, end) === quote) {
-    return { start: start!, end: end! }
+  let codePoints = 0
+  let utf16Start: number | null = null
+  let index = 0
+  while (index <= text.length) {
+    if (codePoints === start) utf16Start = index
+    if (codePoints === end) return utf16Start === null ? null : { start: utf16Start, end: index }
+    if (index === text.length) break
+    index += (text.codePointAt(index) ?? 0) > 0xffff ? 2 : 1
+    codePoints += 1
   }
-
-  const first = text.indexOf(quote)
-  if (first === -1 || text.indexOf(quote, first + 1) !== -1) return null
-  return { start: first, end: first + quote.length }
+  return null
 }
 
-const numberFormat = new Intl.NumberFormat('he-IL')
+export type QuoteLocation =
+  /** The backend's position selects exactly the quoted text: safe to highlight. */
+  | { kind: 'exact'; range: TextRange }
+  /**
+   * The backend found the quote, but the text at its position is not identical (the backend matches
+   * ignoring spacing, vowel marks and quotation-mark styles). Not highlighted.
+   */
+  | { kind: 'mismatch' }
+  /** No usable position: quote not found, missing, not checked, edited, or offsets absent. */
+  | { kind: 'none' }
 
-/** "עמ׳ 3 · פסקה 12", from whatever location fields were supplied; null when none were. */
-export function formatSourceLocation(source: SourceReference | undefined): string | null {
-  if (!source) return null
-  const parts: string[] = []
-  if (Number.isInteger(source.page) && source.page! > 0) parts.push(`עמ׳ ${numberFormat.format(source.page!)}`)
-  if (source.paragraph !== undefined && String(source.paragraph).trim()) parts.push(`פסקה ${String(source.paragraph).trim()}`)
-  return parts.length > 0 ? parts.join(' · ') : null
+/**
+ * Where to highlight a quote. Only the backend's offsets are used, converted from code points, and
+ * only when the text there is exactly the quote. A quote is never searched for or guessed.
+ */
+export function locateQuote(text: string, quote: string, start: number | undefined, end: number | undefined): QuoteLocation {
+  if (!quote || start === undefined || end === undefined || !(start < end)) return { kind: 'none' }
+  const range = codePointRangeToUtf16(text, start, end)
+  if (!range) return { kind: 'mismatch' }
+  return text.slice(range.start, range.end) === quote ? { kind: 'exact', range } : { kind: 'mismatch' }
 }

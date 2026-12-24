@@ -1,27 +1,27 @@
-import type { SourceReference } from '../../types/argumentation'
-import type { ReviewCounts, ReviewEntityType, ReviewSession } from '../../types/review'
+import type { ReviewSession, ReviewTab } from '../../types/review'
 import type { ItemFilters } from '../../utils/reviewSelectors'
 import { Card } from '../common/Card'
 import { ClaimList } from './ClaimList'
 import { EvidenceList } from './EvidenceList'
 import { RelationList } from './RelationList'
 import { reviewTabId } from './reviewDom'
-import type { EditingTarget } from './reviewListTypes'
-import { ReviewTabs } from './ReviewTabs'
+import type { EditingTarget, QuoteInfo } from './reviewListTypes'
+import type { ReviewNode } from '../../types/review'
+import { ReviewTabs, type TabCounts } from './ReviewTabs'
 import { ReviewToolbar } from './ReviewToolbar'
 
 interface ReviewItemsPanelProps {
   session: ReviewSession
-  counts: ReviewCounts
-  activeTab: ReviewEntityType
-  onTabChange: (entityType: ReviewEntityType) => void
+  tabCounts: TabCounts
+  activeTab: ReviewTab
+  onTabChange: (tab: ReviewTab) => void
   filters: ItemFilters
   onFiltersChange: (patch: Partial<ItemFilters>) => void
   onClearFilters: () => void
   editing: EditingTarget | null
   onEditingChange: (editing: EditingTarget | null) => void
-  onRemoveRequest: (entityType: ReviewEntityType, id: string) => void
-  getLocateHandler: (source: SourceReference | undefined) => (() => void) | undefined
+  onRemoveRequest: (tab: 'claim' | 'relation', id: string) => void
+  getQuote: (node: ReviewNode) => QuoteInfo
 }
 
 const PANEL_ID = 'review-items-panel'
@@ -29,7 +29,7 @@ const LISTS = { claim: ClaimList, evidence: EvidenceList, relation: RelationList
 
 /** Tabs, toolbar and the scrolling list of the active tab. Same height as the document panel. */
 export function ReviewItemsPanel(props: ReviewItemsPanelProps) {
-  const { session, counts, activeTab, onTabChange, filters, onFiltersChange, editing, onEditingChange } = props
+  const { session, tabCounts, activeTab, onTabChange, filters, onFiltersChange, editing, onEditingChange } = props
   const List = LISTS[activeTab]
 
   return (
@@ -37,13 +37,13 @@ export function ReviewItemsPanel(props: ReviewItemsPanelProps) {
       <h2 id="review-items-title" className="sr-only">
         פריטי הסקירה
       </h2>
-      <ReviewTabs active={activeTab} counts={counts} panelId={PANEL_ID} onChange={onTabChange} />
+      <ReviewTabs active={activeTab} counts={tabCounts} panelId={PANEL_ID} onChange={onTabChange} />
       <ReviewToolbar
-        entityType={activeTab}
+        tab={activeTab}
         filters={filters}
         onFiltersChange={onFiltersChange}
-        onAdd={() => onEditingChange({ entityType: activeTab, id: null })}
-        addDisabled={editing?.entityType === activeTab && editing.id === null}
+        onAdd={() => onEditingChange({ tab: activeTab, id: null })}
+        addDisabled={editing?.tab === activeTab && editing.id === null}
       />
       <div
         id={PANEL_ID}
@@ -59,7 +59,7 @@ export function ReviewItemsPanel(props: ReviewItemsPanelProps) {
           onEditingChange={onEditingChange}
           onRemoveRequest={props.onRemoveRequest}
           onClearFilters={props.onClearFilters}
-          getLocateHandler={props.getLocateHandler}
+          getQuote={props.getQuote}
         />
       </div>
     </Card>
