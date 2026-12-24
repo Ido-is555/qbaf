@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from qbaf_analysis import GraphError, analyze_qbaf
 from qbaf_engine import DEFAULT_BASE_SCORE
-from llm_extractor import extract_qbaf_from_text
+from claim_extractor import ExtractionError, extract_claims
 
 load_dotenv()
 
@@ -105,8 +105,10 @@ def analyze_text(req: AnalyzeTextRequest):
         raise HTTPException(status_code=400, detail="הטקסט קצר מדי לניתוח טיעונים.")
 
     try:
-        extracted = extract_qbaf_from_text(req.text, filename=req.filename)
+        extracted = extract_claims(req.text, req.filename)
         return analyze_qbaf(extracted, source_text=req.text)
+    except ExtractionError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except GraphError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
