@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Maximize2, Minimize2, ShieldCheck } from 'lucide-react'
 import { useFullscreen } from '../../hooks/useFullscreen'
 import type { TextRange } from '../../utils/sourceReference'
@@ -5,12 +6,19 @@ import { PreviewTextBlock } from '../analysis/PreviewTextBlock'
 import { Button } from '../common/Button'
 import { Card } from '../common/Card'
 import { TruncatedText } from '../common/TruncatedText'
+import { cn } from '../../utils/cn'
 
 interface SourceDocumentPanelProps {
   filename: string
   /** The exact text sent to /api/analyze, kept with the analysis run. */
   text: string
   highlight: TextRange | null
+  /** Extra classes for the panel, e.g. to fill a fixed-height workspace. */
+  className?: string
+  /** Extra header controls, placed before the fullscreen toggle. */
+  actions?: ReactNode
+  /** A note shown between the header and the text, e.g. why a quote is not marked. */
+  notice?: ReactNode
 }
 
 /**
@@ -18,7 +26,7 @@ interface SourceDocumentPanelProps {
  * disk), so the backend's quote positions refer to exactly what is displayed. Rendered as text,
  * never as HTML.
  */
-export function SourceDocumentPanel({ filename, text, highlight }: SourceDocumentPanelProps) {
+export function SourceDocumentPanel({ filename, text, highlight, className, actions, notice }: SourceDocumentPanelProps) {
   const { ref, isFullscreen, isSupported, toggle } = useFullscreen<HTMLElement>()
 
   return (
@@ -26,7 +34,10 @@ export function SourceDocumentPanel({ filename, text, highlight }: SourceDocumen
       as="section"
       ref={ref}
       aria-labelledby="source-document-title"
-      className="@container flex min-w-0 flex-col overflow-hidden [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:[--spacing-preview:calc(100dvh-3rem)]"
+      className={cn(
+        '@container flex min-w-0 flex-col overflow-hidden [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:[--spacing-preview:calc(100dvh-3rem)]',
+        className,
+      )}
     >
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
         <div className="flex min-w-0 items-center gap-2">
@@ -42,15 +53,20 @@ export function SourceDocumentPanel({ filename, text, highlight }: SourceDocumen
           </span>
           <TruncatedText text={filename} className="text-sm text-muted" />
         </div>
-        {isSupported && (
-          <span className="shrink-0 whitespace-nowrap">
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          {isSupported && (
             <Button size="sm" variant="ghost" icon={isFullscreen ? Minimize2 : Maximize2} onClick={toggle} aria-keyshortcuts={isFullscreen ? 'Escape' : undefined}>
               {isFullscreen ? 'יציאה ממסך מלא' : 'מסך מלא'}
             </Button>
-          </span>
-        )}
+          )}
+          {actions}
+        </div>
       </div>
-      <PreviewTextBlock text={text} variant="prose" label="תוכן המסמך שנותח" highlight={highlight} />
+      {notice}
+      {/* Grows to the panel's height when the panel has one; otherwise sized by --spacing-preview. */}
+      <div className="min-h-0 flex-1">
+        <PreviewTextBlock text={text} variant="prose" label="תוכן המסמך שנותח" highlight={highlight} />
+      </div>
     </Card>
   )
 }

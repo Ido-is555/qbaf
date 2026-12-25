@@ -47,3 +47,24 @@ export function locateQuote(text: string, quote: string, start: number | undefin
   if (!range) return { kind: 'mismatch' }
   return text.slice(range.start, range.end) === quote ? { kind: 'exact', range } : { kind: 'mismatch' }
 }
+
+/**
+ * How a quote can be shown in a document view that displays only the first `displayLimit` UTF-16
+ * units of the text (documentConfig.PREVIEW_MAX_CHARS):
+ * - `exact`: highlight `range`;
+ * - `beyond-preview`: exact, but after the displayed part, so it cannot be marked;
+ * - `mismatch` / `none`: as in locateQuote. Nothing is highlighted.
+ */
+export type QuoteHighlight = QuoteLocation | { kind: 'beyond-preview' }
+
+export function resolveQuoteHighlight(
+  text: string,
+  quote: string,
+  start: number | undefined,
+  end: number | undefined,
+  displayLimit: number,
+): QuoteHighlight {
+  const location = locateQuote(text, quote, start, end)
+  if (location.kind === 'exact' && location.range.end > displayLimit) return { kind: 'beyond-preview' }
+  return location
+}

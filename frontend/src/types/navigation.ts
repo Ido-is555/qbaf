@@ -7,6 +7,8 @@ export interface NavItem {
   icon: LucideIcon
   /** One-line description shown under the page title in the header. */
   description: string
+  /** Uses the full width of the content area instead of the standard reading width (e.g. the graph). */
+  wide?: boolean
 }
 
 export interface NavSection {
@@ -25,4 +27,6 @@ export interface RouteMeta {
   title: string
   description?: string
   breadcrumbs: Breadcrumb[]
+  /** See NavItem.wide. */
+  wide?: boolean
 }

@@ -7,7 +7,7 @@ import { useReviewStore } from '../../stores/reviewStore'
 import type { EvaluateBlocker, ReviewCounts, ReviewIssue, ReviewNode, ReviewSession, ReviewTab } from '../../types/review'
 import { cn } from '../../utils/cn'
 import { getClaimRelations, getEvidenceView } from '../../utils/reviewSelectors'
-import { locateQuote, type TextRange } from '../../utils/sourceReference'
+import { resolveQuoteHighlight, type TextRange } from '../../utils/sourceReference'
 import { ClaimDependents } from './ClaimDependents'
 import { DeleteConfirmationDialog } from './DeleteConfirmationDialog'
 import { ItemId } from './ReviewBadges'
@@ -43,9 +43,8 @@ export function ReviewWorkspace({ session, counts, issues, evaluateBlockers }: R
   /** The backend's check of a claim's quote, and a highlight action only for an exact match. */
   const getQuote = (node: ReviewNode): QuoteInfo => {
     const view = getEvidenceView(session, node)
-    const location = locateQuote(session.sourceText, node.quote_he, view.start, view.end)
+    const location = resolveQuoteHighlight(session.sourceText, node.quote_he, view.start, view.end, PREVIEW_MAX_CHARS)
     if (location.kind !== 'exact') return { status: view.status, location: location.kind }
-    if (location.range.end > PREVIEW_MAX_CHARS) return { status: view.status, location: 'beyond-preview' }
     return {
       status: view.status,
       location: 'exact',

@@ -58,6 +58,7 @@ export const NAV_SECTIONS: NavSection[] = [
         path: ROUTES.graph,
         icon: Network,
         description: 'תצוגה גרפית של הטענות והקשרי התמיכה וההתקפה ביניהן.',
+        wide: true,
       },
       {
         id: 'evidence',

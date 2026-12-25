@@ -140,6 +140,85 @@ Outcomes:
 - All scores are the backend's; the frontend implements no argumentation semantics.
 - `summary.root_strength` is an argumentation strength, never a probability of winning.
 
+## Graph workspace (`/analysis/graph`)
+
+- **Route guard.** `useGraphPage()` uses `getGraphPageState`. It shows the graph only for the
+  current run's review draft, evaluated exactly as it is now. Otherwise the page says which step is
+  missing:
+  - no analysis, analysis running, failed or cancelled;
+  - review not evaluated;
+  - evaluation running;
+  - draft changed since the evaluation (`stale`).
+- **Read-only.** The graph does not edit claims or relations; that is done on the Review page. The
+  workspace adds view state only: card positions and the selection.
+- **Code.**
+  - `utils/graphLayout.ts`: Dagre, `rankdir: BT`, so the root claim is at the top.
+  - `utils/graphElements.ts`: mapping to React Flow, relation lookups, highlight sets and issues per
+    claim or relation.
+  - `hooks/useArgumentGraph.ts`: positions and selection.
+  - `hooks/useAutoFit.ts`: the automatic view (see **View** below).
+  - `components/graph/`: canvas, node, edge, toolbar, legend and panels.
+  - React Flow and Dagre are loaded lazily, only on this page.
+- **Graph shown as returned.**
+  - Every backend node and edge is drawn in the backend's direction: the arrow points at the claim
+    affected.
+  - Nothing is added, merged, removed or reversed. Cycles, disconnected claims and relations out of
+    the root are drawn as they are.
+  - Two edges with the same id (not expected) both stay, under distinct view keys.
+- **Highlighting.**
+  - A selected claim's quote is marked in the document only on an exact match (same rules as the
+    Review page: `resolveQuoteHighlight`).
+  - Otherwise the document panel and the details explain why it is not marked.
+
+- **View.**
+  - The first view is *readable*. The whole graph is shown if it fits at zoom 0.8 or more.
+    Otherwise the view is at zoom 0.8, with the root claim and the claims below it in view.
+  - "Fit to view" shows the whole graph at any zoom, and keeps doing so when the canvas resizes.
+  - Panning, zooming or focusing a claim keeps the user's view; nothing refits it.
+- **Layout.**
+  - From lg, the page fills the height below the header.
+  - Below 1440px of viewport width, the graph route starts with a compact sidebar. An explicit
+    sidebar choice (`uiStore.sidebarChosen`) always wins, and other routes are unaffected.
+  - The document panel starts open from 1440px and when stacked, otherwise as a rail.
+  - Between 44rem and 64rem of content width, an open document is a drawer over the graph.
+- **Non-convergence.** When `qbaf.converged` is `false`:
+  - the summary bar shows an alert;
+  - the root strength and the claim scores are labelled "לא התכנס" in the summary, the cards and
+    the details;
+  - the leaning is labelled "לא אמינה".
+  - Values are shown exactly as returned.
+  - A cycle is reported separately, and with a converged calculation it reads "החישוב התכנס".
+
+## Testing status
+
+- The frontend was tested end to end in headless Chrome against the Vite dev server. Every
+  `/api/analyze` and `/api/evaluate` call was **intercepted** and answered with fixtures that follow
+  the backend contract.
+- **No test ran against a live backend.** Integration with the real FastAPI server still has to be
+  verified.
+- The test scripts and fixtures are kept outside the repository and are not in the production bundle.
+- Last results (Stage 10):
+  - graph workspace: 36/36;
+  - backend-integration flow: 28/28;
+  - upload / New Analysis: 54/54;
+  - `tsc -b`, `eslint` and `vite build` pass.
+
+## Known limitations (graph workspace)
+
+- **Minimap.** On short canvases it can initially cover part of a card at the bottom. Panning or
+  "Fit to view" moves the graph clear of it.
+- **Short screens.** At about 1093×615 with the non-convergence warning shown, the graph card is
+  about 400px tall.
+- **Narrow content.** Between 44rem and 64rem of content width, an open document is a drawer over
+  part of the graph until it is closed.
+- **Readable first view.** Large graphs open at zoom 0.8 with the root in view, not the whole graph.
+  "Fit to view" shows everything.
+- **Not yet implemented.** The Evidence and Summary steps are shown as "בפיתוח" and have no pages
+  behind them.
+- **Quote highlighting.** The document highlights a quote only when it matches exactly at the
+  backend's offsets. Quotes the backend matched after normalisation are listed but not highlighted
+  (see question 1 below).
+
 ## Questions for the backend team
 
 1. **Exact quote matches.** Return the exact matched substring (or offsets of the unnormalised

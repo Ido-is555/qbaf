@@ -32,6 +32,7 @@ export function getRouteMeta(pathname: string): RouteMeta {
       title: item.label,
       description: item.description,
       breadcrumbs: [...HOME_CRUMBS, { label: section.title }],
+      wide: item.wide,
     }
   }
 

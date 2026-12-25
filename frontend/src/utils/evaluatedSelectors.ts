@@ -1,5 +1,5 @@
 import type { AnalysisSummary, EdgeType, Qbaf, QbafEvidence, Side } from '../types/qbaf'
-import type { ReviewSession } from '../types/review'
+import type { ReviewPageState, ReviewSession } from '../types/review'
 import { isEvaluationCurrent } from './reviewSelectors'
 
 /*
@@ -35,12 +35,16 @@ export function getEvaluatedAnalysis(session: ReviewSession | null): EvaluatedAn
 export interface GraphNodeModel {
   id: string
   side: Side
+  /** The speaker as the extractor named them, when given. `side` is derived from it by the backend. */
+  speaker?: string
   claim: string
   isRoot: boolean
   /** Base score used by the backend in this computation (uniform 0.5 by default). */
   baseScore: number
   /** DF-QuAD strength computed by the backend. */
   finalScore: number
+  /** `weak` | `medium` | `strong` when the extractor supplied it; shown as given. */
+  strengthLevel?: string
   evidence: Readonly<QbafEvidence>
   unclearReasons: readonly string[]
 }
@@ -69,10 +73,12 @@ export function getGraphModel(qbaf: Readonly<Qbaf>): GraphModel {
     nodes: qbaf.nodes.map((node) => ({
       id: node.id,
       side: node.side,
+      speaker: typeof node.speaker_he === 'string' && node.speaker_he.trim() ? node.speaker_he : undefined,
       claim: node.claim_he,
       isRoot: node.is_root,
       baseScore: node.base_score,
       finalScore: node.final_score,
+      strengthLevel: typeof node.strength_level === 'string' && node.strength_level.trim() ? node.strength_level : undefined,
       evidence: node.evidence,
       unclearReasons: node.unclear_reasons,
     })),
@@ -80,4 +86,26 @@ export function getGraphModel(qbaf: Readonly<Qbaf>): GraphModel {
     isDag: qbaf.is_dag,
     converged: qbaf.converged,
   }
+}
+
+export type EvaluatedGraph = EvaluatedAnalysis & { graph: GraphModel }
+
+/**
+ * What the graph page can show. Before a current evaluation exists it says which workflow step is
+ * missing; a result computed for an earlier draft is reported as `stale`, never shown as current.
+ */
+export type GraphPageState =
+  | Exclude<ReviewPageState, { kind: 'ready' }>
+  | { kind: 'not-evaluated' }
+  | { kind: 'evaluating' }
+  | { kind: 'stale' }
+  | { kind: 'ready'; evaluated: EvaluatedGraph }
+
+export function getGraphPageState(review: ReviewPageState): GraphPageState {
+  if (review.kind !== 'ready') return review
+  const { session } = review
+  const evaluated = getEvaluatedAnalysis(session)
+  if (evaluated) return { kind: 'ready', evaluated: { ...evaluated, graph: getGraphModel(evaluated.qbaf) } }
+  if (session.evaluation.status === 'submitting') return { kind: 'evaluating' }
+  return session.evaluated ? { kind: 'stale' } : { kind: 'not-evaluated' }
 }
