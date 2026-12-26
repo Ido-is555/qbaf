@@ -1,19 +1,18 @@
 import json
-import logging
-import re
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
-from candidates import prepare_candidates
-from model_input import approved_model_input
 from qbaf_engine import evaluate_qbaf_df_quad, DEFAULT_BASE_SCORE
 from llm_extractor import extract_qbaf_from_text
 
+from fastapi import Depends
+from candidates import prepare_candidates
+from model_input import authorize_model_input
+
 load_dotenv()
 
-logger = logging.getLogger(__name__)
 app = FastAPI(title="QBAF Legal Argument Analyzer POC")
 
 app.add_middleware(
@@ -35,6 +34,15 @@ class AnalyzeTextRequest(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "semantics": "DF-QuAD", "base_score": DEFAULT_BASE_SCORE}
+
+
+def require_approved_input(req: AnalyzeTextRequest):
+    if not req.text or len(req.text.strip()) < 30:
+        raise HTTPException(status_code=400, detail="הטקסט קצר מדי לניתוח טיעונים.")
+    try:
+        authorize_model_input(req.filename, req.text)
+    except ValueError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
 
 
 @app.post("/api/upload")
@@ -97,26 +105,13 @@ async def upload_document(file: UploadFile = File(...)):
     }
 
 
-@app.post("/api/analyze")
+@app.post("/api/analyze", dependencies=[Depends(require_approved_input)])
 def analyze_text(req: AnalyzeTextRequest):
     """
     EX01, EX02, QB01, DS03: חילוץ טענות וקשרים באמצעות LLM וחישוב עוצמות DF-QuAD.
     """
-    if not req.text or len(req.text.strip()) < 30:
-        raise HTTPException(status_code=400, detail="הטקסט קצר מדי לניתוח טיעונים.")
-
-    if not re.fullmatch(r"[A-Za-z0-9_-]+\.txt", req.filename, flags=re.IGNORECASE):
-        raise HTTPException(status_code=403, detail="נדרש מזהה של מסמך מאושר.")
     try:
-        approved = approved_model_input(req.filename[:-4])
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        logger.warning("Approved input unavailable: %s", type(e).__name__)
-        raise HTTPException(status_code=403, detail="אין קלט מאושר לשימוש במודל עבור המסמך.")
-    if req.text != approved["text"]:
-        raise HTTPException(status_code=403, detail="הטקסט אינו תואם לגרסה המאושרת.")
-
-    try:
-        extracted = extract_qbaf_from_text(approved["text"], filename=req.filename)
+        extracted = extract_qbaf_from_text(req.text, filename=req.filename)
         evaluated = evaluate_qbaf_df_quad(extracted, base_score=DEFAULT_BASE_SCORE)
         return {"qbaf": evaluated}
     except Exception as e:

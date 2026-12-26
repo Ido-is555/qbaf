@@ -1,10 +1,13 @@
 import argparse
 import json
+import logging
 import re
 
 from annotation import blind_text
 from dataset import DATA, inventory, read_manifest
 from preprocessing import clean
+
+logger = logging.getLogger(__name__)
 
 
 def project_with_map(original: str, review: dict) -> tuple[str, list[dict]]:
@@ -80,6 +83,18 @@ def approved_model_input(key: str) -> dict:
         raise ValueError("Approved text must be 30 to 35000 characters")
     return {"id": key, "text": blind, "text_sha256": doc["blind_sha256"],
             "source_sha256": doc["text_sha256"], "source_map": mapping}
+
+
+def authorize_model_input(filename: str, text: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.txt", filename, flags=re.IGNORECASE):
+        raise ValueError("נדרש מזהה של מסמך מאושר.")
+    try:
+        approved = approved_model_input(filename[:-4])
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        logger.warning("Approved input unavailable: %s", type(error).__name__)
+        raise ValueError("אין קלט מאושר לשימוש במודל עבור המסמך.") from error
+    if text != approved["text"]:
+        raise ValueError("הטקסט אינו תואם לגרסה המאושרת.")
 
 
 def main() -> None:
