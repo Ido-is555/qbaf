@@ -7,6 +7,10 @@ from dotenv import load_dotenv
 from qbaf_engine import evaluate_qbaf_df_quad, DEFAULT_BASE_SCORE
 from llm_extractor import extract_qbaf_from_text
 
+from fastapi import Depends
+from candidates import prepare_candidates
+from model_input import authorize_model_input
+
 load_dotenv()
 
 app = FastAPI(title="QBAF Legal Argument Analyzer POC")
@@ -30,6 +34,15 @@ class AnalyzeTextRequest(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "semantics": "DF-QuAD", "base_score": DEFAULT_BASE_SCORE}
+
+
+def require_approved_input(req: AnalyzeTextRequest):
+    if not req.text or len(req.text.strip()) < 30:
+        raise HTTPException(status_code=400, detail="הטקסט קצר מדי לניתוח טיעונים.")
+    try:
+        authorize_model_input(req.filename, req.text)
+    except ValueError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
 
 
 @app.post("/api/upload")
@@ -59,9 +72,18 @@ async def upload_document(file: UploadFile = File(...)):
     if filename.lower().endswith(".json"):
         try:
             parsed_json = json.loads(content)
-            if "nodes" not in parsed_json or "edges" not in parsed_json:
+        except json.JSONDecodeError as e:
+            raise HTTPException(status_code=400, detail=f"קובץ JSON לא תקין: {e.msg}")
+        if isinstance(parsed_json, list):
+            try:
+                candidates = prepare_candidates(parsed_json)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+            return {"mode": "candidates", "filename": filename, "candidates": candidates}
+        try:
+            if not isinstance(parsed_json, dict) or "nodes" not in parsed_json or "edges" not in parsed_json:
                 raise ValueError("חסרים שדות nodes או edges.")
-        except Exception as e:
+        except ValueError as e:
             raise HTTPException(
                 status_code=400,
                 detail=f"קובץ ה-JSON אינו תואם למבנה QBAF הנדרש: {str(e)}",
@@ -83,14 +105,11 @@ async def upload_document(file: UploadFile = File(...)):
     }
 
 
-@app.post("/api/analyze")
+@app.post("/api/analyze", dependencies=[Depends(require_approved_input)])
 def analyze_text(req: AnalyzeTextRequest):
     """
     EX01, EX02, QB01, DS03: חילוץ טענות וקשרים באמצעות LLM וחישוב עוצמות DF-QuAD.
     """
-    if not req.text or len(req.text.strip()) < 30:
-        raise HTTPException(status_code=400, detail="הטקסט קצר מדי לניתוח טיעונים.")
-
     try:
         extracted = extract_qbaf_from_text(req.text, filename=req.filename)
         evaluated = evaluate_qbaf_df_quad(extracted, base_score=DEFAULT_BASE_SCORE)
