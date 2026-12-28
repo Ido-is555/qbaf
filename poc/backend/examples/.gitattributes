@@ -1,0 +1,2 @@
+# Quote positions in sample_response.json count characters, so line endings must not change.
+*.txt text eol=lf

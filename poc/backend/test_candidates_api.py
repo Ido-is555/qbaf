@@ -57,7 +57,7 @@ class CandidateApiTests(unittest.TestCase):
         )
 
     def test_selected_candidate_only_reaches_extractor(self):
-        with patch("main.extract_qbaf_from_text", return_value={"nodes": [{"id": "a1"}], "edges": []}) as extract:
+        with patch("main.extract_claims", return_value={"nodes": [{"id": "a1"}], "edges": []}) as extract:
             response = self.upload([self.record])
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["mode"], "candidates")
@@ -79,7 +79,7 @@ class CandidateApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_analysis_rejects_unapproved_or_leaking_text_from_any_route(self):
-        with patch("main.extract_qbaf_from_text") as extract:
+        with patch("main.extract_claims") as extract:
             for field in ("blind_approved", "privacy_approved", "model_approved"):
                 with self.subTest(field=field):
                     self.review[field] = False
@@ -102,7 +102,7 @@ class CandidateApiTests(unittest.TestCase):
     def test_candidate_flags_cannot_override_local_review(self):
         self.review["privacy_approved"] = False
         self.save_review()
-        with patch("main.extract_qbaf_from_text") as extract:
+        with patch("main.extract_claims") as extract:
             candidate, = self.upload([self.record]).json()["candidates"]
             result = self.client.post("/api/analyze", json={"filename": candidate["id"] + ".txt",
                                                             "text": candidate["text"]})

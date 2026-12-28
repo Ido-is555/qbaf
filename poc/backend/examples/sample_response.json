@@ -1,0 +1,329 @@
+{
+  "qbaf": {
+    "document_id": "sample_ruling.txt",
+    "case_numbers": [
+      "ת\"א 0000-00-26 (בדיוני)"
+    ],
+    "scope_he": "פיצוי על נזקי רכוש בתאונת דרכים",
+    "root_id": "a1",
+    "nodes": [
+      {
+        "id": "a1",
+        "side": "plaintiff",
+        "speaker_he": "התובע",
+        "claim_he": "הנתבע אחראי לתאונה ועליו לפצות את התובע",
+        "strength_level": "medium",
+        "evidence": {
+          "quote_he": "התובע דורש שהנתבע יישא במלוא עלות התיקון",
+          "quote_status": "found",
+          "start": 502,
+          "end": 542
+        },
+        "base_score": 0.5,
+        "final_score": 0.5312,
+        "is_root": true,
+        "unclear_reasons": [
+          "balanced"
+        ]
+      },
+      {
+        "id": "a2",
+        "side": "plaintiff",
+        "speaker_he": "התובע",
+        "claim_he": "הנתבע סטה מנתיבו בלי לוודא שהנתיב פנוי",
+        "strength_level": "medium",
+        "evidence": {
+          "quote_he": "הנתבע סטה מנתיבו בלי לאותת ובלי לוודא שהנתיב פנוי",
+          "quote_status": "found",
+          "start": 247,
+          "end": 296
+        },
+        "base_score": 0.5,
+        "final_score": 0.5,
+        "is_root": false,
+        "unclear_reasons": [
+          "balanced"
+        ]
+      },
+      {
+        "id": "a3",
+        "side": "plaintiff",
+        "speaker_he": "התובע",
+        "claim_he": "סרטון ממצלמת הדרך מראה את הנתבע חוצה את קו הנתיב",
+        "strength_level": "strong",
+        "evidence": {
+          "quote_he": "בסרטון רואים את רכב הנתבע חוצה את קו הנתיב לפני הפגיעה",
+          "quote_status": "found",
+          "start": 346,
+          "end": 400
+        },
+        "base_score": 0.5,
+        "final_score": 0.5,
+        "is_root": false,
+        "unclear_reasons": []
+      },
+      {
+        "id": "a4",
+        "side": "defendant",
+        "speaker_he": "הנתבע",
+        "claim_he": "התובע נסע במהירות מופרזת",
+        "strength_level": "medium",
+        "evidence": {
+          "quote_he": "התובע נסע במהירות מופרזת ולכן לא הספיק לבלום",
+          "quote_status": "found",
+          "start": 630,
+          "end": 674
+        },
+        "base_score": 0.5,
+        "final_score": 0.25,
+        "is_root": false,
+        "unclear_reasons": []
+      },
+      {
+        "id": "a5",
+        "side": "plaintiff",
+        "speaker_he": "התובע",
+        "claim_he": "חוות הדעת מראה שהתובע נסע במהירות המותרת",
+        "strength_level": "strong",
+        "evidence": {
+          "quote_he": "מהירות רכבו בעת הפגיעה הייתה 48 קמ\"ש",
+          "quote_status": "found",
+          "start": 431,
+          "end": 467
+        },
+        "base_score": 0.5,
+        "final_score": 0.5,
+        "is_root": false,
+        "unclear_reasons": []
+      },
+      {
+        "id": "a6",
+        "side": "defendant",
+        "speaker_he": "הנתבע",
+        "claim_he": "התובע הוא שסטה אל הנתיב של הנתבע",
+        "strength_level": "weak",
+        "evidence": {
+          "quote_he": "התובע הוא שסטה שמאלה אל הנתיב שלו",
+          "quote_status": "found",
+          "start": 572,
+          "end": 605
+        },
+        "base_score": 0.5,
+        "final_score": 0.5,
+        "is_root": false,
+        "unclear_reasons": []
+      },
+      {
+        "id": "a7",
+        "side": "defendant",
+        "speaker_he": "הנתבע",
+        "claim_he": "חלק מהנזק היה קיים לפני התאונה",
+        "strength_level": "weak",
+        "evidence": {
+          "quote_he": "חלק מהנזק בדלת היה קיים לפני התאונה",
+          "quote_status": "found",
+          "start": 695,
+          "end": 730
+        },
+        "base_score": 0.5,
+        "final_score": 0.25,
+        "is_root": false,
+        "unclear_reasons": []
+      },
+      {
+        "id": "a8",
+        "side": "plaintiff",
+        "speaker_he": "התובע",
+        "claim_he": "הרכב היה תקין לפני התאונה",
+        "strength_level": "medium",
+        "evidence": {
+          "quote_he": "הרכב עבר טיפול שבוע לפני התאונה ונמצא תקין",
+          "quote_status": "not_found"
+        },
+        "base_score": 0.5,
+        "final_score": 0.5,
+        "is_root": false,
+        "unclear_reasons": [
+          "quote_not_found"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "source": "a2",
+        "target": "a1",
+        "type": "support",
+        "id": "a2->a1"
+      },
+      {
+        "source": "a3",
+        "target": "a2",
+        "type": "support",
+        "id": "a3->a2"
+      },
+      {
+        "source": "a6",
+        "target": "a2",
+        "type": "attack",
+        "id": "a6->a2"
+      },
+      {
+        "source": "a4",
+        "target": "a1",
+        "type": "attack",
+        "id": "a4->a1"
+      },
+      {
+        "source": "a5",
+        "target": "a4",
+        "type": "attack",
+        "id": "a5->a4"
+      },
+      {
+        "source": "a7",
+        "target": "a1",
+        "type": "attack",
+        "id": "a7->a1"
+      },
+      {
+        "source": "a8",
+        "target": "a7",
+        "type": "attack",
+        "id": "a8->a7"
+      }
+    ],
+    "semantics": "DF-QuAD",
+    "default_base_score": 0.5,
+    "weights": "uniform",
+    "is_dag": true,
+    "converged": true,
+    "issues": []
+  },
+  "summary": {
+    "root_id": "a1",
+    "root_strength": 0.5312,
+    "leaning": "undecided",
+    "leaning_he": "המאזן אינו מכריע",
+    "counts": {
+      "claims": 8,
+      "plaintiff": 5,
+      "defendant": 3,
+      "court": 0,
+      "unknown": 0,
+      "support": 2,
+      "attack": 5
+    },
+    "top_influential": [
+      {
+        "node_id": "a2",
+        "effect": 0.25,
+        "direction": "strengthens",
+        "root_strength_without": 0.2812,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a3",
+        "effect": 0.125,
+        "direction": "strengthens",
+        "root_strength_without": 0.4062,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a6",
+        "effect": -0.125,
+        "direction": "weakens",
+        "root_strength_without": 0.6562,
+        "flips_leaning": true
+      }
+    ],
+    "top_is_tied": false,
+    "influence": [
+      {
+        "node_id": "a2",
+        "effect": 0.25,
+        "direction": "strengthens",
+        "root_strength_without": 0.2812,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a3",
+        "effect": 0.125,
+        "direction": "strengthens",
+        "root_strength_without": 0.4062,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a6",
+        "effect": -0.125,
+        "direction": "weakens",
+        "root_strength_without": 0.6562,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a4",
+        "effect": -0.0938,
+        "direction": "weakens",
+        "root_strength_without": 0.625,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a5",
+        "effect": 0.0938,
+        "direction": "strengthens",
+        "root_strength_without": 0.4375,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a7",
+        "effect": -0.0938,
+        "direction": "weakens",
+        "root_strength_without": 0.625,
+        "flips_leaning": true
+      },
+      {
+        "node_id": "a8",
+        "effect": 0.0938,
+        "direction": "strengthens",
+        "root_strength_without": 0.4375,
+        "flips_leaning": true
+      }
+    ],
+    "unclear": [
+      {
+        "node_id": "a1",
+        "reasons": [
+          "balanced"
+        ]
+      },
+      {
+        "node_id": "a2",
+        "reasons": [
+          "balanced"
+        ]
+      },
+      {
+        "node_id": "a8",
+        "reasons": [
+          "quote_not_found"
+        ]
+      }
+    ],
+    "issues": [],
+    "weights": {
+      "mode": "uniform",
+      "comparison": {
+        "uniform": {
+          "root_strength": 0.5312,
+          "leaning": "undecided"
+        },
+        "levels": {
+          "root_strength": 0.7112,
+          "leaning": "plaintiff"
+        },
+        "leaning_changed": true
+      }
+    },
+    "is_dag": true,
+    "converged": true
+  }
+}
