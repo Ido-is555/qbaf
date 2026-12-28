@@ -14,7 +14,13 @@ TEXT = (EXAMPLES / "sample_ruling.txt").read_text(encoding="utf-8")
 client = TestClient(main.app)
 
 
-def test_analyze_then_approve(monkeypatch):
+@pytest.fixture
+def approved(monkeypatch):
+    """Treats the sample ruling as approved input. The approval rules are tested in test_candidates_api.py."""
+    monkeypatch.setattr(main, "authorize_model_input", lambda filename, text: None)
+
+
+def test_analyze_then_approve(monkeypatch, approved):
     monkeypatch.setattr(main, "extract_claims", lambda text, filename: SAMPLE)
     first = client.post("/api/analyze", json={"filename": "x.txt", "text": TEXT})
     assert first.status_code == 200 and first.json()["summary"]["root_strength"] == .5312
@@ -37,7 +43,7 @@ def test_upload_json():
     assert r.status_code == 200 and r.json()["qbaf"]["root_id"] == "a1" and "summary" in r.json()
 
 
-def test_extractor_failure_returns_a_message(monkeypatch):
+def test_extractor_failure_returns_a_message(monkeypatch, approved):
     def fail(text, filename):
         raise RuntimeError("אין מפתח")
     monkeypatch.setattr(main, "extract_claims", fail)
@@ -72,7 +78,12 @@ def analyze():
     return client.post("/api/analyze", json={"filename": "x.txt", "text": TEXT})
 
 
-def test_analyze_calls_the_extraction_service(extractor):
+def test_unapproved_text_never_reaches_the_extraction_service(extractor):
+    assert analyze().status_code == 403
+    assert extractor.received is None
+
+
+def test_analyze_calls_the_extraction_service(extractor, approved):
     r = analyze()
     assert r.status_code == 200 and r.json()["summary"]["root_strength"] == .5312
     assert extractor.received == ("/extract", {"id": "x.txt", "text": TEXT})
@@ -81,13 +92,13 @@ def test_analyze_calls_the_extraction_service(extractor):
 @pytest.mark.parametrize("status, detail, expected", [
     (422, "No claims", "לא נמצאו טענות"), (502, "LLM extraction failed: quota", "quota"), (500, None, "HTTP 500"),
 ])
-def test_extraction_service_errors_are_explained(extractor, status, detail, expected):
+def test_extraction_service_errors_are_explained(extractor, approved, status, detail, expected):
     extractor.status, extractor.body = status, {"detail": detail} if detail else []
     r = analyze()
     assert r.status_code == 502 and expected in r.json()["detail"]
 
 
-def test_extraction_service_is_down(monkeypatch):
+def test_extraction_service_is_down(monkeypatch, approved):
     monkeypatch.setenv("EXTRACTOR_URL", "http://127.0.0.1:9")
     r = analyze()
     assert r.status_code == 502 and "אין חיבור" in r.json()["detail"]

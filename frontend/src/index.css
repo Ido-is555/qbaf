@@ -1,0 +1,67 @@
+
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Heebo Variable", "Segoe UI", Arial, sans-serif;
+
+  --color-primary: #0f2744;
+  --color-primary-soft: #1e3a5f;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-text: #1e293b;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-success: #15803d;
+  --color-danger: #dc2626;
+  --color-warning: #b45309;
+
+  --color-plaintiff: #2563eb;
+  --color-defendant: #d97706;
+  --color-support: #16a34a;
+  --color-attack: #dc2626;
+  --color-evidence: #64748b;
+  --color-uncertain: #7c3aed;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.04);
+
+  /* Shell dimensions (w-sidebar, w-sidebar-collapsed, h-control) */
+  --spacing-sidebar: 15rem;
+  --spacing-sidebar-collapsed: 4rem;
+  --spacing-control: 2.5rem;
+  /* Height of document preview panels: fills the viewport below the header, never below 24rem. */
+  --spacing-preview: max(24rem, calc(100dvh - 17rem));
+
+  /* Display type scale (text-page-title, text-hero-title) */
+  --text-page-title: 1.625rem;
+  --text-page-title--line-height: 2.125rem;
+  --text-hero-title: 1.75rem;
+  --text-hero-title--line-height: 2.25rem;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
