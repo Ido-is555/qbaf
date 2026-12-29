@@ -44,13 +44,15 @@ export function SourceDocumentPanel({ filename, text, highlight, className, acti
           <h2 id="source-document-title" className="shrink-0 text-sm font-semibold text-text">
             המסמך שנותח
           </h2>
-          <span
-            className="hidden shrink-0 items-center gap-1 rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-success @min-[22rem]:inline-flex"
-            title="זה הטקסט המדויק שנשלח לניתוח; מיקומי הציטוטים מתייחסים אליו"
-          >
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            הטקסט שנשלח
-          </span>
+          {text && (
+            <span
+              className="hidden shrink-0 items-center gap-1 rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-success @min-[22rem]:inline-flex"
+              title="זה הטקסט המדויק שנשלח לניתוח; מיקומי הציטוטים מתייחסים אליו"
+            >
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              הטקסט שנשלח
+            </span>
+          )}
           <TruncatedText text={filename} className="text-sm text-muted" />
         </div>
         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
@@ -65,7 +67,11 @@ export function SourceDocumentPanel({ filename, text, highlight, className, acti
       {notice}
       {/* Grows to the panel's height when the panel has one; otherwise sized by --spacing-preview. */}
       <div className="min-h-0 flex-1">
-        <PreviewTextBlock text={text} variant="prose" label="תוכן המסמך שנותח" highlight={highlight} />
+        {text ? (
+          <PreviewTextBlock text={text} variant="prose" label="תוכן המסמך שנותח" highlight={highlight} />
+        ) : (
+          <p className="px-5 py-8 text-center text-sm leading-6 text-muted">הניתוח נטען מקובץ תוצאה, שאינו כולל את טקסט המסמך.</p>
+        )}
       </div>
     </Card>
   )

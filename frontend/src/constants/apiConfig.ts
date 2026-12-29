@@ -9,6 +9,8 @@ export const API_BASE_URL: string | null =
 export const API_PATHS = {
   analyze: '/api/analyze',
   evaluate: '/api/evaluate',
+  cases: '/api/cases',
+  analyses: '/api/analyses',
 } as const
 
 /**

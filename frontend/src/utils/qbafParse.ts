@@ -202,5 +202,5 @@ export function parseAnalysisResponse(raw: unknown): ParseResult {
   const qbaf = parseQbaf(raw.qbaf, problems)
   const summary = parseSummary(raw.summary, qbaf, problems)
   if (problems.length > 0 || !qbaf || !summary) return { ok: false, problems }
-  return { ok: true, value: { qbaf, summary } }
+  return { ok: true, value: { qbaf, summary, ...(isString(raw.analysis_id) ? { analysis_id: raw.analysis_id } : {}) } }
 }

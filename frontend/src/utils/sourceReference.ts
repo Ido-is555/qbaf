@@ -34,7 +34,7 @@ export type QuoteLocation =
    * ignoring spacing, vowel marks and quotation-mark styles). Not highlighted.
    */
   | { kind: 'mismatch' }
-  /** No usable position: quote not found, missing, not checked, edited, or offsets absent. */
+  /** No usable position: quote not found, missing, not checked, edited, offsets absent, or no text. */
   | { kind: 'none' }
 
 /**
@@ -42,7 +42,7 @@ export type QuoteLocation =
  * only when the text there is exactly the quote. A quote is never searched for or guessed.
  */
 export function locateQuote(text: string, quote: string, start: number | undefined, end: number | undefined): QuoteLocation {
-  if (!quote || start === undefined || end === undefined || !(start < end)) return { kind: 'none' }
+  if (!text || !quote || start === undefined || end === undefined || !(start < end)) return { kind: 'none' }
   const range = codePointRangeToUtf16(text, start, end)
   if (!range) return { kind: 'mismatch' }
   return text.slice(range.start, range.end) === quote ? { kind: 'exact', range } : { kind: 'mismatch' }

@@ -13,7 +13,7 @@ export type AnalysisRequestState =
   | { status: 'failed'; failure: RequestFailure; failedAt: string }
   | { status: 'cancelled'; cancelledAt: string }
 
-export type SessionEventType = 'request-sent' | 'response-received' | 'request-failed' | 'request-cancelled'
+export type SessionEventType = 'request-sent' | 'response-received' | 'request-failed' | 'request-cancelled' | 'opened-from-database'
 
 /** Something the client itself did or observed. Never a server-side progress event. */
 export interface SessionEvent {

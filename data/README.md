@@ -58,6 +58,20 @@ python poc\backend\preprocessing.py
 
 `processed/<id>.json` הוא קובץ ביקורת פנימי בלבד: `changes` מתעד כל עריכה, `segments` כולל גם את כל הקטעים שהוחרגו, ו־`spans` הם טווחי המקור המוצעים. כל טווח הוא חצי פתוח בתווי Python. מזהה המקטע משלב תיק, התחלה וסוף; יש לפרשו בצירוף `text_sha256`. `blind_start` ו־`blind_end` הם מיקומים בטיוטה ולא במקור. `blind_candidates/<id>.txt` מכיל טקסט רציף בלבד, ללא הצעות גרף. הטיוטות אינן מאושרות ואינן אנונימיות בהכרח. אין להפיץ אותן או להעביר את דוח הביקורת למתייגים.
 
+## מסד הנתונים המקומי
+
+מתוך `poc/backend`:
+
+```powershell
+python case_db.py import "נתיב לתיקיית הדאטה סט"
+python case_db.py import-analysis AG-D08_result.json
+python case_db.py import-annotation AG-D10 annotation.json
+python case_db.py status
+python case_db.py remove AG-D08
+```
+
+הטעינה קוראת את `01_full_clean.json`, `02_candidates.json` ו-`03_private_source_map.json`, ובודקת אותם לפני הכתיבה. טעינה חוזרת מעדכנת ואינה מכפילה. `remove` מוחק מהמסד את פסק הדין עם כל הטקסטים, התיוגים והניתוחים שלו, אבל לא קבצים מחוץ למסד.
+
 ## תיוג עיוור
 
 זהו המנגנון המתוכנן, לארבעה מתייגים ולאחר אישור המסמכים. הוא טרם הופעל. העבודה שבוצעה בפועל, עם שתי מתייגות, מתוארת בסטטוס שלמעלה. הקוד עדיין אינו תומך בשתי מתייגות ואינו מחשב הסכמה.

@@ -44,7 +44,7 @@ export function NewAnalysisPage() {
           <AnalysisActions />
         </div>
 
-        <DocumentPreview document={source === 'upload' ? document : null} />
+        <DocumentPreview document={document} />
       </div>
     </div>
   )

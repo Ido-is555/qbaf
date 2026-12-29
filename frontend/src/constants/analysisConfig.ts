@@ -14,7 +14,6 @@ export const START_BLOCKER_MESSAGES: Record<StartBlocker, string> = {
   'no-document': 'יש לבחור מסמך כדי להתחיל ניתוח.',
   validating: 'המסמך נבדק כעת.',
   'invalid-document': 'יש לבחור מסמך תקין כדי להתחיל ניתוח.',
-  'dataset-unavailable': 'בחירה ממאגר אינה זמינה עדיין.',
   'format-not-supported':
     'הניתוח החי תומך כרגע בקובצי טקסט (TXT) בלבד. ניתן לצפות בקובצי PDF ו-JSON, אך הם אינם נשלחים לניתוח ואינם מומרים לטקסט.',
   'text-too-short': `הטקסט קצר מדי לניתוח: השרת דורש לפחות ${ANALYZE_MIN_TEXT_LENGTH} תווים.`,

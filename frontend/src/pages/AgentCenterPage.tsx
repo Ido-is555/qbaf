@@ -9,9 +9,7 @@ import { useReviewStore } from '../stores/reviewStore'
 
 export function AgentCenterPage() {
   // Locally selected document: read from the analysis draft, never copied.
-  const source = useAnalysisStore((state) => state.source)
-  const draftDocument = useAnalysisStore((state) => state.document)
-  const localDocument = source === 'upload' ? draftDocument : null
+  const localDocument = useAnalysisStore((state) => state.document)
 
   const session = useAnalysisSessionStore((state) => state.session)
   const reviewSessionId = useReviewStore((state) => state.session?.analysisSessionId ?? null)

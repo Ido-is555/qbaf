@@ -147,6 +147,8 @@ export interface AnalysisSummary {
 export interface AnalysisResponse {
   qbaf: Qbaf
   summary: AnalysisSummary
+  /** Id in the local database. Absent when the analysis was not saved. */
+  analysis_id?: string
 }
 
 export interface AnalyzeRequest {
@@ -165,4 +167,6 @@ export interface EvaluateRequest {
   source_text: string
   /** Rejected claims. The backend removes their relations itself. Never the root claim. */
   removed_ids: string[]
+  /** The saved analysis whose graph this review replaces. */
+  analysis_id?: string
 }

@@ -81,6 +81,21 @@
 | `issues` | בעיות בפלט החילוץ, עם `message_he`, `severity` (`error` או `warning`) ו-`node_ids` |
 | `weights.comparison` | התוצאה עם 0.5 לכולן מול שלוש רמות. `null` אם לא נשלח `strength_level` |
 
+## המאגר המקומי
+
+פסקי הדין, מצב האישור שלהם, התיוגים והניתוחים נשמרים בקובץ SQLite אחד, `data/arguegraph.db`. הקובץ אינו עולה ל-Git. אפשר לשנות את מיקומו במשתנה הסביבה `ARGUEGRAPH_DB`.
+
+| קריאה | מה חוזר |
+|---|---|
+| `GET /api/cases` | רשימת פסקי הדין, בלי הטקסטים. `can_analyze` אומר אם פסק הדין אושר לניתוח, ו-`reason` מסביר מה חסר |
+| `GET /api/cases/{id}/text` | `{filename, text}` של פסק דין מאושר בלבד. אחרת 403 |
+| `GET /api/analyses` | הניתוחים השמורים, מהחדש לישן |
+| `GET /api/analyses/{id}` | `{filename, source_text, created_at, reviewed_at, result}`, כאשר `result` הוא `{qbaf, summary, analysis_id}` |
+
+`/api/analyze` שומר כל ניתוח ומוסיף לתשובה `analysis_id`. אם השמירה נכשלה, התוצאה חוזרת בלי השדה הזה. כששולחים את `analysis_id` ל-`/api/evaluate`, הגרף שנסקר מחליף את הגרסה השמורה.
+
+האישור לניתוח אינו נקבע במאגר: הוא נבדק ב-`model_input.py`, גם אם בקובצי הדאטה סט מסומן שהמסמך אושר.
+
 ## משקלי הבסיס
 
 `/api/evaluate` מקבל `weights`:

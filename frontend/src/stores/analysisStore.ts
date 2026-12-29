@@ -11,6 +11,7 @@ interface AnalysisDraftState {
   /** The current document, including its validation status, preview content and error. */
   document: SelectedDocument | null
 
+  /** Switching the source drops the chosen document: it belongs to the other source. */
   setSource: (source: DocumentSource) => void
   /** Registers a newly chosen file (replacing any current one) and returns its selection id. */
   beginDocument: (file: File, format: DocumentFormat | null) => string
@@ -34,7 +35,7 @@ const INITIAL_STATE = { source: 'upload', document: null } satisfies Pick<
 export const useAnalysisStore = create<AnalysisDraftState>()((set) => ({
   ...INITIAL_STATE,
 
-  setSource: (source) => set({ source }),
+  setSource: (source) => set((state) => (state.source === source ? state : { source, document: null })),
 
   beginDocument: (file, format) => {
     selectionCounter += 1

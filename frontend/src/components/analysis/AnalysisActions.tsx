@@ -26,7 +26,7 @@ export function AnalysisActions() {
   const reviewChanges = useReviewStore((state) => state.session?.changes.length ?? 0)
   const [confirmingReplace, setConfirmingReplace] = useState(false)
 
-  const readiness = getStartReadiness({ source, document, apiConfigured: API_BASE_URL !== null, analysisRunning })
+  const readiness = getStartReadiness({ document, apiConfigured: API_BASE_URL !== null, analysisRunning })
   const blocker = readiness.canStart ? null : readiness.blocker
   const hasDraft = document !== null || source !== 'upload'
   const text = document?.content?.format === 'txt' ? document.content.text : null
@@ -90,7 +90,7 @@ export function AnalysisActions() {
           onConfirm={start}
           onClose={() => setConfirmingReplace(false)}
         >
-          ניתוח חדש יחליף את הסקירה הנוכחית, ו־{numberFormat.format(reviewChanges)} פעולות הסקירה שבה יימחקו. הסקירה אינה נשמרת בשרת.
+          ניתוח חדש יחליף את הסקירה הנוכחית, ו־{numberFormat.format(reviewChanges)} פעולות הסקירה שבה יימחקו מהמסך. רק תוצאה שאושרה וחושבה מחדש נשמרת במאגר.
         </DeleteConfirmationDialog>
       )}
     </Card>

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { toRequestFailure } from '../services/apiClient'
+import type { OpenedAnalysis } from '../services/libraryApi'
 import { analyzeDocument } from '../services/qbafApi'
 import type { AnalysisSession, SessionEvent } from '../types/analysisSession'
 import { frozenCopy, localId } from '../utils/freeze'
@@ -16,6 +17,8 @@ interface AnalysisSessionState {
    * request is in flight, so a double click never sends twice.
    */
   startAnalysis: (input: { filename: string; text: string }) => StartOutcome
+  /** Opens an analysis from the local database, replacing the current run and its review. */
+  openSaved: (saved: OpenedAnalysis) => StartOutcome
   /** Sends the same text again after a failure or cancellation. */
   retry: () => void
   /** Cancels the request in flight. Its answer, if it still arrives, is ignored. */
@@ -87,6 +90,18 @@ export const useAnalysisSessionStore = create<AnalysisSessionState>()((set, get)
       if (get().session?.state.status === 'submitting') return 'busy'
       useReviewStore.getState().clearReview()
       send({ id: localId(), filename, sourceText: text, attempt: 1, sentAt: now(), state: { status: 'submitting' }, result: null, events: [] })
+      return 'started'
+    },
+
+    openSaved: ({ filename, sourceText, createdAt, reviewedAt, result: received }) => {
+      if (get().session?.state.status === 'submitting') return 'busy'
+      const result = frozenCopy(received)
+      const id = localId()
+      set({ session: {
+        id, filename, sourceText, attempt: 1, sentAt: createdAt, state: { status: 'succeeded', receivedAt: createdAt }, result,
+        events: [{ id: localId(), type: 'opened-from-database', at: now(), attempt: 1 }],
+      } })
+      useReviewStore.getState().startReview({ analysisSessionId: id, filename, sourceText, result, reviewedAt })
       return 'started'
     },
 

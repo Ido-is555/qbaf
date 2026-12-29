@@ -3,7 +3,6 @@ export type StartBlocker =
   | 'no-document'
   | 'validating'
   | 'invalid-document'
-  | 'dataset-unavailable'
   /** PDF and JSON can be previewed, but the live analysis accepts text only. */
   | 'format-not-supported'
   /** Shorter than the backend accepts (main.analyze_text). */

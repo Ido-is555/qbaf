@@ -23,11 +23,16 @@ export interface ReviewStartInput {
   sourceText: string
   /** Validated and frozen /api/analyze response. */
   result: Readonly<AnalysisResponse>
+  /** When a saved analysis was already reviewed: its graph is the approved one and is current. */
+  reviewedAt?: string | null
 }
 
-/** Starts a review of an analysis response. Every item starts pending; values are copied as received. */
-export function createReviewSession({ analysisSessionId, filename, sourceText, result }: ReviewStartInput): ReviewSession {
-  const meta = (originalIndex: number) => ({ origin: 'extracted', reviewStatus: 'pending', originalIndex }) as const
+/**
+ * Starts a review of an analysis response. Every item starts pending, or approved when the saved
+ * analysis was already reviewed; values are copied as received.
+ */
+export function createReviewSession({ analysisSessionId, filename, sourceText, result, reviewedAt }: ReviewStartInput): ReviewSession {
+  const meta = (originalIndex: number) => ({ origin: 'extracted', reviewStatus: reviewedAt ? 'approved' : 'pending', originalIndex }) as const
   return {
     analysisSessionId,
     filename,
@@ -52,7 +57,7 @@ export function createReviewSession({ analysisSessionId, filename, sourceText, r
     },
     changes: [],
     evaluation: { status: 'idle' },
-    evaluated: null,
+    evaluated: reviewedAt ? { response: result, draftRevision: 0, receivedAt: reviewedAt } : null,
   }
 }
 

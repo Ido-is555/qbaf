@@ -12,7 +12,7 @@ import { getReviewPageState } from '../utils/reviewSelectors'
 export function useGraphPage(): GraphPageState {
   const analysis = useAnalysisSessionStore((state) => state.session)
   const review = useReviewStore((state) => state.session)
-  const hasLocalDocument = useAnalysisStore((state) => state.source === 'upload' && state.document !== null)
+  const hasLocalDocument = useAnalysisStore((state) => state.document !== null)
 
   return useMemo(
     () => getGraphPageState(getReviewPageState({ analysis, hasLocalDocument, review })),

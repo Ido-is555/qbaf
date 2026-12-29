@@ -74,7 +74,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function LocalDocumentDetails({ document }: { document: SelectedDocument }) {
-  const readiness = getStartReadiness({ source: 'upload', document, apiConfigured: API_BASE_URL !== null, analysisRunning: false })
+  const readiness = getStartReadiness({ document, apiConfigured: API_BASE_URL !== null, analysisRunning: false })
   const reason = readiness.canStart ? null : START_BLOCKER_MESSAGES[readiness.blocker]
 
   return (
@@ -115,7 +115,7 @@ function SessionDetails({ session, now }: { session: AnalysisSession; now: numbe
           <TruncatedText text={session.filename} />
         </Fact>
         <Fact label="מזהה הפעלה (מקומי)">
-          <bdi dir="ltr" className="font-mono text-xs" title="נוצר בדפדפן זה; השרת אינו מנפיק מזהה ניתוח">
+          <bdi dir="ltr" className="font-mono text-xs" title="נוצר בדפדפן זה, ואינו המזהה במאגר">
             {session.id.slice(0, 8)}
           </bdi>
         </Fact>

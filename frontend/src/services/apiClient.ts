@@ -68,7 +68,16 @@ function httpErrorMessage(status: number, body: unknown): { message: string; tec
 }
 
 /** POSTs JSON and returns the parsed JSON body. Throws ApiError. */
-export async function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
+export function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
+  return requestJson(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, signal)
+}
+
+/** GETs a JSON body. Throws ApiError. */
+export function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
+  return requestJson(path, {}, signal)
+}
+
+async function requestJson(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
   if (!API_BASE_URL) {
     throw new ApiError('not-configured', 'כתובת שרת הניתוח לא הוגדרה (VITE_API_BASE_URL).')
   }
@@ -76,9 +85,8 @@ export async function postJson(path: string, body: unknown, signal?: AbortSignal
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
+      ...init,
+      headers: { ...init.headers, Accept: 'application/json' },
       signal,
     })
   } catch (error) {

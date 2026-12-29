@@ -12,6 +12,7 @@ from claim_extractor import ExtractionError, extract_claims
 
 from fastapi import Depends
 from candidates import prepare_candidates
+from cases_api import router as cases_router, store_analysis, store_review
 from model_input import authorize_model_input
 
 load_dotenv()
@@ -20,11 +21,14 @@ app = FastAPI(title="QBAF Legal Argument Analyzer POC")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    # The server returns saved rulings, so only pages served from this computer may read it.
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(cases_router)
 
 SUPPORTED_EXTENSIONS = (".txt", ".json")
 
@@ -39,6 +43,7 @@ class EvaluateRequest(BaseModel):
     source_text: Optional[str] = None
     weights: Literal["uniform", "levels", "given"] = "uniform"
     removed_ids: List[str] = []
+    analysis_id: Optional[str] = None
 
 
 @app.get("/api/health")
@@ -125,7 +130,7 @@ def analyze_text(req: AnalyzeTextRequest):
     """
     try:
         extracted = extract_claims(req.text, filename=req.filename)
-        return analyze_qbaf(extracted, source_text=req.text)
+        return store_analysis(req.filename, req.text, analyze_qbaf(extracted, source_text=req.text))
     except ExtractionError as e:
         raise HTTPException(status_code=502, detail=str(e))
     except GraphError as e:
@@ -138,8 +143,10 @@ def analyze_text(req: AnalyzeTextRequest):
 def evaluate(req: EvaluateRequest):
     """
     IR07, IR08, RP03: חישוב הגרף ונתוני הסיכום אחרי שהמשתמש תיקן ואישר את הטענות. בלי קריאה למודל השפה.
+    עם analysis_id, התוצאה נשמרת במאגר במקום הגרסה הקודמת של אותו ניתוח.
     """
     try:
-        return analyze_qbaf(req.qbaf, req.source_text, req.weights, req.removed_ids)
+        result = analyze_qbaf(req.qbaf, req.source_text, req.weights, req.removed_ids)
     except GraphError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    return store_review(req.analysis_id, result)

@@ -10,10 +10,9 @@ import { validateReview } from '../utils/reviewValidation'
 export function useReview() {
   const analysis = useAnalysisSessionStore((state) => state.session)
   const review = useReviewStore((state) => state.session)
-  const source = useAnalysisStore((state) => state.source)
   const draftDocument = useAnalysisStore((state) => state.document)
 
-  const pageState = getReviewPageState({ analysis, hasLocalDocument: source === 'upload' && draftDocument !== null, review })
+  const pageState = getReviewPageState({ analysis, hasLocalDocument: draftDocument !== null, review })
   const session = pageState.kind === 'ready' ? pageState.session : null
 
   useUnsavedChangesWarning((session?.changes.length ?? 0) > 0)

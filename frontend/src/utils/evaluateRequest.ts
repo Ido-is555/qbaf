@@ -51,5 +51,6 @@ export function buildEvaluateRequest(session: ReviewSession): EvaluateRequest {
     qbaf: { ...structuredClone(original.qbaf), root_id: rootId, nodes, edges },
     source_text: sourceText,
     removed_ids: [...rejected].filter((id) => id !== rootId),
+    ...(original.analysis_id ? { analysis_id: original.analysis_id } : {}),
   }
 }

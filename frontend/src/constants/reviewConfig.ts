@@ -88,8 +88,8 @@ export const EVALUATE_BLOCKER_MESSAGES: Record<EvaluateBlocker, string> = {
   'validation-errors': 'יש שגיאות שיש לתקן לפני החישוב.',
 }
 
-/** Shown wherever the draft is mentioned: it lives in this browser tab only. */
-export const LOCAL_DRAFT_NOTICE = 'הסקירה נשמרת בלשונית זו בלבד; השרת אינו שומר טיוטות. רענון הדף או סגירתו ימחקו אותה.'
+/** Shown wherever the draft is mentioned: until it is evaluated it lives in this browser tab only. */
+export const LOCAL_DRAFT_NOTICE = 'השינויים נשמרים במאגר רק אחרי "אישור וחישוב מחדש". עד אז הם נמצאים בלשונית זו בלבד, ורענון הדף או סגירתו ימחקו אותם.'
 
 /** Root strength is an argumentation measure; never present it as a chance of winning. */
 export const ROOT_STRENGTH_NOTE = 'עוצמת הטענה המרכזית לפי מודל הטיעונים (DF-QuAD). זו אינה הסתברות לזכייה בתיק.'

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Clock, LoaderCircle, OctagonX, Send, type LucideIcon } from 'lucide-react'
+import { CircleCheck, CircleX, Clock, Database, LoaderCircle, OctagonX, Send, type LucideIcon } from 'lucide-react'
 import type { AnalysisRequestState, SessionEventType } from '../types/analysisSession'
 import type { StatusTone } from './statusTones'
 
@@ -26,6 +26,7 @@ export const SESSION_EVENT_DISPLAY: Record<SessionEventType, { label: string; ic
   'response-received': { label: 'התקבלה תשובה תקינה מהשרת', icon: CircleCheck, tone: 'success' },
   'request-failed': { label: 'הבקשה נכשלה', icon: CircleX, tone: 'danger' },
   'request-cancelled': { label: 'הבקשה בוטלה', icon: OctagonX, tone: 'neutral' },
+  'opened-from-database': { label: 'הניתוח נפתח מהמאגר המקומי', icon: Database, tone: 'info' },
 }
 
 /** Explains why there is no per-agent view. */
