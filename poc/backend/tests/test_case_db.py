@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 import case_db
 import cases_api
 import main
+import model_input
 from dataset import digest
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
@@ -62,7 +63,7 @@ def test_catalog_lists_cases_without_any_text(loaded):
 
 def test_text_is_released_only_when_approved(loaded, monkeypatch):
     assert client.get("/api/cases/SYN-1/text").status_code == 403
-    monkeypatch.setattr(cases_api, "approved_model_input", lambda key: {"text": "טקסט מאושר"})
+    monkeypatch.setattr(cases_api, "released_text", lambda key: "טקסט מאושר")
     assert client.get("/api/cases/SYN-1/text").json() == {"filename": "SYN-1.txt", "text": "טקסט מאושר"}
     assert client.get("/api/cases").json()["cases"][0]["reason"] == ""
 
@@ -151,3 +152,19 @@ def test_saved_result_file_is_loaded_once(loaded):
 def test_only_local_pages_may_read(origin, allowed):
     response = client.get("/api/cases", headers={"Origin": origin})
     assert ("access-control-allow-origin" in response.headers) is allowed
+
+
+def test_prepared_text_opens_only_its_exact_version(loaded, monkeypatch, tmp_path):
+    monkeypatch.setattr(model_input, "DATA", tmp_path)
+    monkeypatch.setattr(model_input, "read_manifest", lambda: {"documents": []})
+    record = {"text": TEXT, "text_sha256": digest(TEXT.encode()), "approval_note": "test"}
+    (tmp_path / "prepared_input.json").write_text(json.dumps({"SYN-1": record}), encoding="utf-8")
+    assert client.get("/api/cases/SYN-1/text").json()["text"] == TEXT
+    assert client.get("/api/cases/SYN-2/text").status_code == 403
+    model_input.authorize_model_input("SYN-1.txt", TEXT)
+    for name, text in (("SYN-1.txt", f"{TEXT} {SECRET}"), ("SYN-2.txt", TEXT)):
+        with pytest.raises(ValueError):
+            model_input.authorize_model_input(name, text)
+    record["text"] += SECRET
+    (tmp_path / "prepared_input.json").write_text(json.dumps({"SYN-1": record}), encoding="utf-8")
+    assert client.get("/api/cases/SYN-1/text").status_code == 403

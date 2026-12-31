@@ -4,10 +4,26 @@ import { MULTIPLE_FILES_MESSAGE } from '../../constants/analysisConfig'
 import { ACCEPT_ATTRIBUTE } from '../../constants/documentConfig'
 import { useDocumentUpload } from '../../hooks/useDocumentUpload'
 import { useFileDrop } from '../../hooks/useFileDrop'
+import { getCaseText } from '../../services/libraryApi'
 import { useAnalysisStore } from '../../stores/analysisStore'
 import { cn } from '../../utils/cn'
 import { DocumentDropzone } from './DocumentDropzone'
 import { SelectedDocumentCard } from './SelectedDocumentCard'
+
+/** AG-D01.txt, or AG-D01 (1).txt when the browser downloaded it twice. */
+const CASE_FILE = /^([A-Za-z]+-[A-Za-z0-9]+)(?: ?\(\d+\))?\.txt$/i
+
+/** The version of a stored ruling that may be analysed, or null when the file is not such a ruling. */
+async function preparedVersion(file: File): Promise<File | null> {
+  const id = CASE_FILE.exec(file.name)?.[1]
+  if (!id) return null
+  try {
+    const { filename, text } = await getCaseText(id.toUpperCase())
+    return new File([text], filename, { type: 'text/plain' })
+  } catch {
+    return null
+  }
+}
 
 /**
  * File upload source. Without a document it shows the full dropzone; once a document is chosen,
@@ -28,8 +44,19 @@ export function DocumentUpload() {
       return
     }
     setSelectionError(null)
-    void selectFile(files[0])
+    setReplaced(false)
+    const file = files[0]
+    const attempt = ++attemptRef.current
+    void preparedVersion(file).then((prepared) => {
+      if (attempt !== attemptRef.current) return
+      setReplaced(prepared !== null)
+      void selectFile(prepared ?? file)
+    })
   }
+
+  // Only the latest choice counts when several files are picked quickly.
+  const attemptRef = useRef(0)
+  const [replaced, setReplaced] = useState(false)
 
   const { isDragging, dropHandlers } = useFileDrop(handleFiles)
 
@@ -44,7 +71,9 @@ export function DocumentUpload() {
   const handleRemove = () => {
     // Render the dropzone synchronously so keyboard focus can move to it.
     flushSync(() => {
+      attemptRef.current += 1
       removeDocument()
+      setReplaced(false)
       setSelectionError(null)
     })
     dropzoneRef.current?.focus()
@@ -84,6 +113,12 @@ export function DocumentUpload() {
         </div>
       ) : (
         <DocumentDropzone ref={dropzoneRef} onFilesDropped={handleFiles} onBrowse={openPicker} />
+      )}
+
+      {document && replaced && (
+        <p role="status" className="text-xs leading-5 text-muted">
+          פסק הדין נמצא במאגר, ולכן נטענה הגרסה המוכנה לניתוח: בלי שמות ובלי הכרעת בית המשפט.
+        </p>
       )}
 
       {selectionError && (

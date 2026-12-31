@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 import case_db
 from candidates import prepare_candidates
-from model_input import approved_model_input
+from model_input import released_text
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api")
 def _approved_text(case_id: str) -> str | None:
     """The text approved for the model, by the same rule that guards /api/analyze. Otherwise None."""
     try:
-        return approved_model_input(case_id)["text"]
+        return released_text(case_id)
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

@@ -4,7 +4,7 @@ import logging
 import re
 
 from annotation import blind_text
-from dataset import DATA, inventory, read_manifest
+from dataset import DATA, digest, inventory, read_manifest
 from preprocessing import clean
 
 logger = logging.getLogger(__name__)
@@ -85,15 +85,45 @@ def approved_model_input(key: str) -> dict:
             "source_sha256": doc["text_sha256"], "source_map": mapping}
 
 
+def prepared_text(key: str) -> str | None:
+    """A masked text without the decision that the team released as it is, or None.
+
+    data/prepared_input.json holds {id: {text, text_sha256, approval_note}}. It is a lighter route than
+    approved_model_input: the text was not checked against the source by a full manual review.
+    """
+    try:
+        records = json.loads((DATA / "prepared_input.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    record = records.get(key)
+    if record is None:
+        return None
+    text = record["text"]
+    if digest(text.encode()) != record["text_sha256"] or not 30 <= len(text.strip()) or len(text) > 35000:
+        raise ValueError("Prepared text does not match its record")
+    return text
+
+
+def released_text(key: str) -> str:
+    """The only text of this ruling that may be sent to the model."""
+    try:
+        return approved_model_input(key)["text"]
+    except (OSError, ValueError, KeyError, TypeError):
+        text = prepared_text(key)
+        if text is None:
+            raise
+        return text
+
+
 def authorize_model_input(filename: str, text: str) -> None:
     if not re.fullmatch(r"[A-Za-z0-9_-]+\.txt", filename, flags=re.IGNORECASE):
         raise ValueError("נדרש מזהה של מסמך מאושר.")
     try:
-        approved = approved_model_input(filename[:-4])
+        approved = released_text(filename[:-4])
     except (OSError, ValueError, KeyError, TypeError) as error:
         logger.warning("Approved input unavailable: %s", type(error).__name__)
         raise ValueError("אין קלט מאושר לשימוש במודל עבור המסמך.") from error
-    if text != approved["text"]:
+    if text != approved:
         raise ValueError("הטקסט אינו תואם לגרסה המאושרת.")
 
 
